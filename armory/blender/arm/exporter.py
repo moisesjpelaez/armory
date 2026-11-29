@@ -944,7 +944,7 @@ class ArmoryExporter:
                             continue
                         if child.parent is not None and child.parent.name in collection.objects:
                             continue
-                        if child.type == 'CAMERA':
+                        if child.type == 'CAMERA' and not getattr(child.data, 'arm_overlay_camera', False):
                             self.output['camera_ref'] = arm.utils.asset_name(child)
                             self.has_spawning_camera = True
                         self.process_bobject(child)
@@ -2309,7 +2309,7 @@ Make sure the mesh only has tris/quads.""")
                     self.process_bobject(bobject)
                     self.export_object(bobject, allow_inline=False)
 
-                if bobject.type == 'CAMERA':
+                if bobject.type == 'CAMERA' and not getattr(bobject.data, 'arm_overlay_camera', False):
                     self.output['camera_ref'] = asset_name
                     self.has_spawning_camera = True
 
@@ -2382,6 +2382,9 @@ Make sure the mesh only has tris/quads.""")
 
         o['frustum_culling'] = objref.arm_frustum_culling
         o['clear_color'] = self.get_camera_clear_color()
+        if getattr(objref, 'arm_overlay_camera', False):
+            o['overlay'] = True
+            assets.add_khafile_def('rp_overlay_cameras')
 
         self.output['camera_datas'].append(o)
 
@@ -2965,7 +2968,7 @@ Make sure the mesh only has tris/quads.""")
         if not ArmoryExporter.option_mesh_only:
             # The scene camera may not be exported, e.g. a leftover camera in a linked scene that
             # spawns its camera from a collection instance, keep the exported camera in that case
-            if self.scene.camera is not None and self.scene.camera in self.bobject_array:
+            if self.scene.camera is not None and self.scene.camera in self.bobject_array and not getattr(self.scene.camera.data, 'arm_overlay_camera', False):
                 self.output['camera_ref'] = arm.utils.asset_name(self.scene.camera)
             elif 'camera_ref' not in self.output:
                 if self.scene.name == arm.utils.get_project_scene_name():
@@ -3195,7 +3198,6 @@ Make sure the mesh only has tris/quads.""")
             shape = 5
 
         collision_margin = rb.collision_margin if rb.use_margin else 0.0
-        animated = 'true' if rb.kinematic else 'false'
 
         col_group = ''
         for b in rb.collision_collections:
@@ -3207,12 +3209,21 @@ Make sure the mesh only has tris/quads.""")
         trait = {}
         trait['type'] = 'Script'
         trait['class_name'] = 'armory.trait.physics.' + phys_pkg + '.KinematicCharacterController'
-        interpolate = 'true' if bobject.arm_rb_interpolate else 'false'
-        # Constructor: mass, shape, jumpSpeed, friction, restitution, collisionMargin, animated, group, mask, interpolate
+        # HL/C can't create a trait dynamically with more than 8 constructor arguments, so extras go in params/flags
         trait['parameters'] = [
-            str(rb.mass), str(shape), '8.0', str(rb.friction), str(rb.restitution),
-            str(collision_margin), animated, str(int(col_group, 2)), str(int(col_mask, 2)), interpolate
+            str(shape), str(rb.mass), str(rb.friction), str(rb.restitution),
+            str(int(col_group, 2)), str(int(col_mask, 2))
         ]
+        character_params = {
+            'jumpSpeed': 8.0,
+            'collisionMargin': collision_margin
+        }
+        character_flags = {
+            'animated': rb.kinematic,
+            'interpolate': bobject.arm_rb_interpolate
+        }
+        trait['parameters'].append(arm.utils.get_haxe_json_string(character_params))
+        trait['parameters'].append(arm.utils.get_haxe_json_string(character_flags))
         o['traits'].append(trait)
 
     def post_export_object(self, bobject: bpy.types.Object, o, type):
