@@ -208,12 +208,12 @@ class Object {
 		@param	c The class of type Trait to attempt to retrieve.
 		@return	Trait or null
 	**/
-	public function getTrait<T: Trait>(c: Class<T>): T {
-		for (t in traits) if (Type.getClass(t) == cast c) return cast t;
+	public function getTrait<T>(c: Class<T>): T {
+		for (t in traits) if (Std.isOfType(t, c)) return cast t;
 		return null;
 	}
 
-	public function getTraitFromChildren<T: Trait>(c: Class<T>): T {
+	public function getTraitFromChildren<T>(c: Class<T>): T {
 		var t: T = getTrait(c);
 		if (t != null) return t;
 		for (child in getChildren(true)) {
