@@ -62,6 +62,7 @@ class Prepared:
         self.values = {}          # surface input -> (MaterialX type, value string)
         self.textures = {}        # image node (canonical name) -> texture file name
         self.dropped = []         # inputs in use that the material images do not hold
+        self.parameters = {}      # surface inputs that come from nodes with arm_material_param -> script link
 
 
 class Source(NamedTuple):

@@ -52,6 +52,11 @@ def tree_signature(tree, groups: dict) -> str:
         if image is not None:
             parts.append('IMG%s|%s|%s|%s' % (image.filepath, image.colorspace_settings.name, image.source,
                                              image_state(image)))
+        # arm_material_param is the RNA property the add-on adds to bpy.types.Node
+        # (props.py), not one of the node's own properties: toggling it changes
+        # which inputs are parameters
+        if getattr(node, 'arm_material_param', False) or node.get('arm_material_param'):
+            parts.append('PARAM')
         if node.type == 'GROUP' and node.node_tree is not None and node.node_tree not in included:
             included.add(node.node_tree)  # by the group itself, not its name: linked groups can share a name
             key = (node.node_tree.as_pointer(), node.node_tree.name_full)

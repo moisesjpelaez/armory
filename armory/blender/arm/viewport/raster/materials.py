@@ -27,6 +27,7 @@ import arm.viewport.raster.glsl_rewrite as glsl_rewrite
 import arm.viewport.raster.lighting as lighting
 import arm.viewport.raster.mx_codegen as mx_codegen
 import arm.viewport.mx_export as mx_export
+import arm.viewport.mx_params as mx_params
 import arm.viewport.mx_report as mx_report
 import arm.viewport.raster.mx_graph as mx_graph
 import arm.viewport.raster.state as state
@@ -44,6 +45,7 @@ if arm.is_reload(__name__):
     lighting = arm.reload_module(lighting)
     mx_codegen = arm.reload_module(mx_codegen)
     mx_export = arm.reload_module(mx_export)
+    mx_params = arm.reload_module(mx_params)
     mx_report = arm.reload_module(mx_report)
     mx_graph = arm.reload_module(mx_graph)
     state = arm.reload_module(state)
@@ -253,6 +255,15 @@ def prepare_surface(material):
         raise RuntimeError('Viewport renderer: material "%s" has no MaterialX document '
                            '(see the export warnings above)' % mx_report.display_name(material))
     prepared = mx_graph.prepare(path, mx_codegen.library(data_dir()), material.surface_render_method == 'BLENDED')
+    # Armory parameters (arm_material_param) are folded by Blender's export; the
+    # node tree says which surface values they are and which script link sets
+    # them. Only float and colour values can be parameters (UniformsManager sets
+    # those per object). A parameter's value stays in Prepared.values as its
+    # default.
+    if not prepared.problem:
+        prepared.parameters = {name: link for name, link in mx_params.parameter_inputs(material).items()
+                               if name in prepared.values
+                               and prepared.values[name][0] in ('float', 'color3', 'vector3')}
     if prepared.problem:
         # Other shader nodes are exported as BSDF graphs, which the material images can't hold
         armory_pbr = material.node_tree is not None and any(
@@ -284,8 +295,15 @@ def prepare_aovs(material, surface_class: SurfaceClass, report: bool) -> list:
 
 def shader_for(material, mat_users, prepared, surface_class: SurfaceClass, aovs: list) -> Shader:
     """Names the material's shader after everything it is made from: its documents,
-    its skinning, its culling and its surface class."""
+    its skinning, its culling and its surface class. The parameters (which
+    surface inputs are arm_material_param) are part of it too: a parameter's
+    constant in the shader data has a link, a plain value does not."""
     document = prepared.text + ''.join('\0%s\0%s\0%s' % (aov.name, aov.type, aov.prepared.text) for aov in aovs)
+    # A parameter's default is a shader constant (see fragment_bindings), so
+    # materials that share a document but differ in parameters (values or links)
+    # need their own shader. Materials without parameters still share theirs.
+    document += '\0params\0' + ';'.join('%s:%s=%s' % (name, prepared.parameters[name], prepared.values[name][1])
+                                        for name in sorted(prepared.parameters))
     base = SHADER_PREFIX + files.short_hash(document + generation_key())
     skin = skinning(material, mat_users)
     program = base + '_' + skin if skin else base  # skinned meshes share the pixel shader, not the vertex shader
@@ -330,8 +348,13 @@ def shader_reference(name: str) -> str:
 
 
 def constants_of(prepared) -> list:
-    """The material's values for its document's surface inputs."""
-    return [constant(input_name, mx_type, value) for input_name, (mx_type, value) in sorted(prepared.values.items())]
+    """The material's values for its document's surface inputs, bound per material.
+    Parameters are left out: their defaults are the shader constants' (see
+    fragment_bindings), so a value set from script is not overwritten by the
+    material's own."""
+    return [constant(input_name, mx_type, value)
+            for input_name, (mx_type, value) in sorted(prepared.values.items())
+            if input_name not in prepared.parameters]
 
 
 def bind_textures(prepared, samplers: dict) -> list:
@@ -429,8 +452,8 @@ def surface_context(shader: Shader, prepared) -> tuple:
     vert, vertex_elements, vertex_constants = vertex.make(glsl.inputs(frag), shader.skin)
     files.write_generated(os.path.join(files.build_shaders(), shader.program + '.vert.glsl'), vert)
 
-    constants, texture_units, samplers = fragment_bindings(frag, set(prepared.values), set(prepared.textures),
-                                                           shader.surface_class.lit_here)
+    constants, texture_units, samplers = fragment_bindings(frag, prepared.values, set(prepared.textures),
+                                                           shader.surface_class.lit_here, prepared.parameters)
     surface = {
         'vertex_elements': vertex_elements,
         'cull_mode': 'clockwise' if shader.cull_camera else 'none',
@@ -455,7 +478,7 @@ def aov_context(shader: Shader, surface: dict, index: int, aov: Aov) -> tuple:
     frag = fragment(base, aov.prepared, lambda src: glsl_rewrite.aov_output(src, aov.type))
     vert, elements, vertex_constants = vertex.make(glsl.inputs(frag), shader.skin)
     files.write_generated(os.path.join(files.build_shaders(), program + '.vert.glsl'), vert)
-    constants, units, samplers = fragment_bindings(frag, set(aov.prepared.values), set(aov.prepared.textures))
+    constants, units, samplers = fragment_bindings(frag, aov.prepared.values, set(aov.prepared.textures))
     aov_pass = dict(surface, name=engine.aov_context(aov.name), depth_write=False,
                     compare_mode='less_equal', color_attachments=['RGBA64'],
                     vertex_elements=elements, vertex_shader=program + '.vert',
@@ -496,17 +519,34 @@ def shadow_context(build_shaders: str, skin: str, cull: bool, perspective: bool)
     }
 
 
-def fragment_bindings(frag: str, surface_inputs: set, image_nodes: set, blended: bool = False) -> tuple:
+def fragment_bindings(frag: str, values: dict, image_nodes: set, blended: bool = False,
+                      parameters: dict = None) -> tuple:
     """Shader data constants and texture units for a generated pixel shader, and
     the sampler of each image node (every material binds its own file to it).
-    Every material sets the surface inputs (mx_graph.Prepared.values). Blended
-    materials also have the lighting pass's uniforms (lighting.py)."""
+    `values` are the surface inputs the document has (mx_graph.Prepared.values:
+    name -> (MaterialX type, value string)). Every material binds its own values
+    as bind constants (constants_of), except the `parameters` (a material's
+    arm_material_param surface inputs, name -> script link): they get a link and
+    their value as the shader default instead, the way the Cycles exporter writes
+    a parameter constant. UniformsManager registers that default and resolves the
+    link per object, so a value set from script is not overwritten by the
+    material's own. Blended materials also have the lighting pass's uniforms
+    (lighting.py)."""
+    parameters = parameters or {}
     constants = []
     texture_units = []
     samplers = {}
     for glsl_type, name in glsl.uniforms(frag):
-        if name in surface_inputs:
-            constants.append({'name': name, 'type': glsl_type})
+        if name in values:
+            c = {'name': name, 'type': glsl_type}
+            if name in parameters:
+                # Same shape as the Cycles exporter's parameter constant (shader.py
+                # add_constant): link is the parameter node's name (as in Cycles),
+                # is_arm_parameter tells UniformsManager to register it, and
+                # floatValue/vec3Value is the default until script sets a value.
+                mx_type, value = values[name]
+                c.update(constant(name, mx_type, value), link=parameters[name], is_arm_parameter=True)
+            constants.append(c)
         elif name in ENGINE_CONSTANTS:
             ctype, link = ENGINE_CONSTANTS[name]
             constants.append({'name': name, 'type': ctype, 'link': link})
