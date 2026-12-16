@@ -2798,7 +2798,7 @@ Make sure the mesh only has tris/quads.""")
                 'lifetime_random': psettings.lifetime_random,
                 'emit_from': emit_from,
                 # Velocity
-                # 'normal_factor': psettings.normal_factor,
+                'normal_factor': psettings.normal_factor,
                 # 'tangent_factor': psettings.tangent_factor,
                 # 'tangent_phase': psettings.tangent_phase,
                 'object_align_factor': (
@@ -2824,7 +2824,6 @@ Make sure the mesh only has tris/quads.""")
                 'instance_object': arm.utils.asset_name(psettings.instance_object),
                 # Field weights
                 'weight_gravity': psettings.effector_weights.gravity,
-                'weight_texture': psettings.effector_weights.texture,
                 # Textures
                 'texture_slots': texture_slots # For CPU particles
             }

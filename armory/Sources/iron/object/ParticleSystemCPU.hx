@@ -35,6 +35,7 @@ class ParticleSystemCPU implements ParticleSystem {
 
     // Velocity
     var velocity: Vec3 = new Vec3(0.0, 0.0, 1.0); // object_align_factor: Float32Array
+    var normalFactor: FastFloat = 0.0; // normal_factor
     var velocityRandom: FastFloat = 0.0; // factor_random
 
     // Rotation
@@ -53,7 +54,6 @@ class ParticleSystemCPU implements ParticleSystem {
     // Field weights
     var gravity: Vec3 = new Vec3(0, 0, -9.8);
     var gravityFactor: FastFloat = 1.0; // weight_gravity
-	var textureFactor: FastFloat = 1.0; // weight_texture
 
 	// Textures
 	var textureSlots: Map<String, Dynamic> = [];
@@ -115,13 +115,13 @@ class ParticleSystemCPU implements ParticleSystem {
             scaleRandom = r.size_random;
 
 			velocity = new Vec3(r.object_align_factor[0], r.object_align_factor[1], r.object_align_factor[2]).mult(frameRate / baseFrameRate).mult(1 / scale);
+            normalFactor = r.normal_factor * (frameRate / baseFrameRate) / scale; // Same scaling as the aligned velocity
             velocityRandom = r.factor_random * (frameRate / baseFrameRate);
 
             if (Scene.active.raw.gravity != null) {
                 gravity = new Vec3(Scene.active.raw.gravity[0], Scene.active.raw.gravity[1], Scene.active.raw.gravity[2]).mult(frameRate / baseFrameRate).mult(1 / scale);
             }
             gravityFactor = r.weight_gravity * (frameRate / baseFrameRate);
-			textureFactor = r.weight_texture;
 
 			if (r.texture_slots != null) {
 				for (slot in Reflect.fields(r.texture_slots)) {
@@ -255,12 +255,16 @@ class ParticleSystemCPU implements ParticleSystem {
 		var scalePos: FastFloat = owner.data.scalePos;
 		var scalePosParticle: FastFloat = cast(o, MeshObject).data.scalePos;
 
+		// Surface normal at the spawn point, in object space
+		var normal: Vec4 = new Vec4(0, 0, 0, 0);
+
 		// TODO: add all properties from Blender's UI
 		switch (emitFrom) {
 			case 0: // Vertices
 				var pa: TVertexArray = owner.data.geom.positions;
 				var i: Int = Std.int(Math.random() * (pa.values.length / pa.size));
 				var loc: Vec4 = new Vec4(pa.values[i * pa.size] * normFactor, pa.values[i * pa.size + 1] * normFactor, pa.values[i * pa.size + 2] * normFactor, 1);
+				addVertexNormal(normal, i, 1.0);
 
 				if (!localCoords) {
 					loc.applyQuat(objectRot);
@@ -276,12 +280,24 @@ class ParticleSystemCPU implements ParticleSystem {
 				var i1 = ia[faceIndex * 3 + 1];
 				var i2 = ia[faceIndex * 3 + 2];
 
-				var v0: Vec3 = new Vec3(positions[i0 * 4], positions[i0 * 4 + 1], positions[i0 * 4 + 2]);
-				var v1: Vec3 = new Vec3(positions[i1 * 4], positions[i1 * 4 + 1], positions[i1 * 4 + 2]);
-				var v2: Vec3 = new Vec3(positions[i2 * 4], positions[i2 * 4 + 1], positions[i2 * 4 + 2]);
-
-				var pos: Vec3 = randomPointInTriangle(v0, v1, v2);
-				var loc: Vec4 = new Vec4(pos.x, pos.y, pos.z, 1).mult(normFactor);
+				// Random point in the triangle, as weights of its corners
+				var x: FastFloat = Math.random();
+				var y: FastFloat = Math.random();
+				if (x + y > 1) {
+					x = 1 - x;
+					y = 1 - y;
+				}
+				var w: FastFloat = 1 - x - y;
+				var loc: Vec4 = new Vec4(
+					positions[i0 * 4] * w + positions[i1 * 4] * x + positions[i2 * 4] * y,
+					positions[i0 * 4 + 1] * w + positions[i1 * 4 + 1] * x + positions[i2 * 4 + 1] * y,
+					positions[i0 * 4 + 2] * w + positions[i1 * 4 + 2] * x + positions[i2 * 4 + 2] * y,
+					1
+				).mult(normFactor);
+				// Interpolated like Blender: the face normal on flat faces, smooth on smooth ones
+				addVertexNormal(normal, i0, w);
+				addVertexNormal(normal, i1, x);
+				addVertexNormal(normal, i2, y);
 
 				if (!localCoords) {
 					loc.applyQuat(objectRot);
@@ -299,6 +315,13 @@ class ParticleSystemCPU implements ParticleSystem {
 				}
 				o.transform.loc.setFrom(loc);
 		}
+
+		// Like Blender, the normal takes the emitter's rotation and scale, then is normalized
+		if (!localCoords) {
+			normal.set(normal.x * objectScale.x, normal.y * objectScale.y, normal.z * objectScale.z, 0);
+			normal.applyQuat(objectRot);
+		}
+		normal.normalize();
 
 		particleScale = 1 - scaleRandom * Math.random();
 		var localFactor: Vec3 = localCoords ? new Vec3(objectScale.x, objectScale.y, objectScale.z) : new Vec3(1, 1, 1);
@@ -320,6 +343,9 @@ class ParticleSystemCPU implements ParticleSystem {
 
 		var rotatedVelocity: Vec4 = new Vec4(velocity.x + randomX, velocity.y + randomY, velocity.z + randomZ, 1);
 		if (!localCoords) rotatedVelocity.applyQuat(objectRot);
+		rotatedVelocity.x += normal.x * normalFactor;
+		rotatedVelocity.y += normal.y * normalFactor;
+		rotatedVelocity.z += normal.z * normalFactor;
 
 		if (rotation) {
 			// Rotation phase and randomness. Wrap values between -1 and 1.
@@ -426,6 +452,15 @@ class ParticleSystemCPU implements ParticleSystem {
 		return colors[colors.length - 1];
 	}
 
+	// Adds the normal of mesh vertex `i` times `w` to `n`: x and y are in the normal array, z in the position's w
+	function addVertexNormal(n: Vec4, i: Int, w: FastFloat) {
+		var nor = owner.data.geom.normals.values;
+		var pos = owner.data.geom.positions.values;
+		n.x += nor[i * 2] * w;
+		n.y += nor[i * 2 + 1] * w;
+		n.z += pos[i * 4 + 3] * w;
+	}
+
 	function setVelocityHair(object: Object, velocity: Vec4, randQuat: Quat, phaseQuat: Quat) {
 		var dir: Vec4 = velocity.clone().normalize();
 		var yaw: FastFloat = Math.atan2(-dir.x, dir.y);
@@ -443,7 +478,7 @@ class ParticleSystemCPU implements ParticleSystem {
 			var s: Dynamic = textureSlots[slot];
 			if (s != null && s.use_map_size) {
 				var sizeFactor: FastFloat = s.size_factor;
-				return sizeFactor * textureFactor;
+				return sizeFactor;
 			}
 		}
 		return 0.0;
