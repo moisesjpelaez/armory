@@ -53,6 +53,9 @@ class RigidBody extends iron.Trait {
 	public var id = 0;
 	public var onReady: Void->Void = null;
 	public var onContact: Array<RigidBody->Void> = null;
+	public var onEnter: Array<RigidBody->Void> = null;
+	public var onExit: Array<RigidBody->Void> = null;
+	var lastContacts: Array<RigidBody> = [];
 	public var heightData: haxe.io.Bytes = null;
 
 	// Compound shape children (baked from exporter)
@@ -462,9 +465,16 @@ class RigidBody extends iron.Trait {
 			#end
 		}
 
-		if (onContact != null) {
+		if (onContact != null || onEnter != null || onExit != null) {
 			var rbs = physics.getContacts(this);
-			if (rbs != null) for (rb in rbs) for (f in onContact) f(rb);
+			if (onEnter != null || onExit != null) {
+				var touching: Array<RigidBody> = [];
+				if (rbs != null) for (rb in rbs) if (touching.indexOf(rb) == -1) touching.push(rb);
+				if (onExit != null) for (rb in lastContacts) if (touching.indexOf(rb) == -1) for (f in onExit) f(rb);
+				if (onEnter != null) for (rb in touching) if (lastContacts.indexOf(rb) == -1) for (f in onEnter) f(rb);
+				lastContacts = touching;
+			}
+			if (onContact != null && rbs != null) for (rb in rbs) for (f in onContact) f(rb);
 		}
 	}
 
@@ -480,6 +490,7 @@ class RigidBody extends iron.Trait {
 
 	public function removeFromWorld() {
 		if (physics != null) physics.removeRigidBody(this);
+		lastContacts = [];
 	}
 
 	public function isActive() : Bool {
@@ -615,6 +626,24 @@ class RigidBody extends iron.Trait {
 
 	public function removeContact(f: RigidBody->Void) {
 		onContact.remove(f);
+	}
+
+	public function notifyOnEnter(f: RigidBody->Void) {
+		if (onEnter == null) onEnter = [];
+		onEnter.push(f);
+	}
+
+	public function removeEnter(f: RigidBody->Void) {
+		if (onEnter != null) onEnter.remove(f);
+	}
+
+	public function notifyOnExit(f: RigidBody->Void) {
+		if (onExit == null) onExit = [];
+		onExit.push(f);
+	}
+
+	public function removeExit(f: RigidBody->Void) {
+		if (onExit != null) onExit.remove(f);
 	}
 
 	function setScale(v: Vec4) {
