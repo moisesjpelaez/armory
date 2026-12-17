@@ -1052,6 +1052,8 @@ class ArmoryExporter:
                             continue
                         # Save a deep copy before composing (for cloning later)
                         base_objects.append(copy.deepcopy(child_out))
+                        if len(base_objects) == 1:
+                            child_out['name'] = bobject.name  # First root takes the removed empty's name
                         # Compose empty transform with child transform
                         if 'transform' in child_out:
                             v = child_out['transform']['values']
@@ -1059,11 +1061,14 @@ class ArmoryExporter:
                             composed = empty_matrix @ child_matrix
                             child_out['transform']['values'] = ArmoryExporter.write_matrix(composed)
                     self._collection_base_objects[collection] = base_objects
-                    self.inlined_empty_children[bobject] = [obj['name'] for obj in base_objects]
+                    self.inlined_empty_children[bobject] = [bobject.name] + [obj['name'] for obj in base_objects[1:]]
                 else:
                     # Subsequent instances: clone from saved base objects
-                    for base_obj in self._collection_base_objects[collection]:
+                    base_objects = self._collection_base_objects[collection]
+                    for i, base_obj in enumerate(base_objects):
                         instance_obj = copy.deepcopy(base_obj)
+                        if i == 0:
+                            instance_obj['name'] = bobject.name  # First root takes the removed empty's name
                         # Compose this instance's empty transform
                         if 'transform' in instance_obj:
                             v = instance_obj['transform']['values']
@@ -1076,7 +1081,7 @@ class ArmoryExporter:
                             if 'children' not in out_parent:
                                 out_parent['children'] = []
                             out_parent['children'].append(instance_obj)
-                    self.inlined_empty_children[bobject] = [obj['name'] for obj in self._collection_base_objects[collection]]
+                    self.inlined_empty_children[bobject] = [bobject.name] + [obj['name'] for obj in base_objects[1:]]
                 return
 
         bobject_ref = self.bobject_array.get(bobject)
