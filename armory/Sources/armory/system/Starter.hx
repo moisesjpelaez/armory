@@ -9,6 +9,10 @@ class Starter {
 	public static var numAssets: Int;
 	#end
 
+	#if arm_debug
+	public static var startDebugConsole: Void->Void = null;
+	#end
+
 	public static function main(scene: String, mode: Int, resize: Bool, min: Bool, max: Bool, w: Int, h: Int, msaa: Int, vsync: Bool, getRenderPath: Void->iron.RenderPath) {
 
 		var tasks = 0;
@@ -61,6 +65,10 @@ class Starter {
 						#end // else Distance
 					});
 				});
+
+				#if arm_debug
+				if (startDebugConsole != null) startDebugConsole();
+				#end
 			});
 
 			#if (kha_webgl && (!arm_legacy) && (!kha_node))
