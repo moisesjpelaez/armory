@@ -9,6 +9,7 @@ class Object {
 	public var uid: Int;
 	public var urandom: Float;
 	public var raw: TObj = null;
+	public var sceneRaw: TSceneFormat = null;
 
 	public var name: String = "";
 	public var filename: String = "";
@@ -125,6 +126,36 @@ class Object {
 	}
 
 	/**
+		Returns the objects of a collection (group) defined in the scene this
+		object belongs to.
+
+		The scene is the nearest ancestor (or this object itself) that was
+		created by `Scene.addScene()`, so this works for additive scenes, whose
+		collections are not available to `Scene.getGroup()`. Object names are
+		resolved only inside that scene's subtree.
+
+		@param name The name of the collection
+		@return `Array<Object>` The collection's objects, empty if the collection does not exist or this object is not part of an added scene
+	**/
+	public function getGroup(name: String): Array<Object> {
+		var sceneRoot: Object = this;
+		while (sceneRoot != null && sceneRoot.sceneRaw == null) sceneRoot = sceneRoot.parent;
+
+		var result: Array<Object> = [];
+		if (sceneRoot == null || sceneRoot.sceneRaw.groups == null) return result;
+
+		for (g in sceneRoot.sceneRaw.groups) {
+			if (g.name != name) continue;
+			for (ref in g.object_refs) {
+				var c = sceneRoot.getChild(ref);
+				if (c != null) result.push(c);
+			}
+			break;
+		}
+		return result;
+	}
+
+	/**
 		Returns the children of the object.
 
 		If 'recursive' is set to `false`, only direct children will be included
@@ -208,12 +239,12 @@ class Object {
 		@param	c The class of type Trait to attempt to retrieve.
 		@return	Trait or null
 	**/
-	public function getTrait<T: Trait>(c: Class<T>): T {
-		for (t in traits) if (Type.getClass(t) == cast c) return cast t;
+	public function getTrait<T>(c: Class<T>): T {
+		for (t in traits) if (Std.isOfType(t, c)) return cast t;
 		return null;
 	}
 
-	public function getTraitFromChildren<T: Trait>(c: Class<T>): T {
+	public function getTraitFromChildren<T>(c: Class<T>): T {
 		var t: T = getTrait(c);
 		if (t != null) return t;
 		for (child in getChildren(true)) {

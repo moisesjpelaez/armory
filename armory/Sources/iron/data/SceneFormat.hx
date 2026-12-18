@@ -440,6 +440,7 @@ typedef TParticleData = {
 	public var lifetime_random: FastFloat;
 	public var emit_from: Int; // 0 - Vert, 1 - Face, 2 - Volume
 	// Velocity
+	public var normal_factor: FastFloat;
 	public var object_align_factor: Float32Array;
 	public var factor_random: FastFloat;
 	// Rotation
@@ -459,7 +460,6 @@ typedef TParticleData = {
 	public var instance_object: String; // Object reference
 	// Field Weights
 	public var weight_gravity: FastFloat;
-	public var weight_texture: FastFloat;
 	// Textures
 	public var texture_slots: Dynamic;
 }

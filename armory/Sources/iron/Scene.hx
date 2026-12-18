@@ -327,7 +327,6 @@ class Scene {
 		return getByName(empties, name);
 	}
 
-	// TODO: solve name referencing for linked objects
 	public function getGroup(name: String): Array<Object> {
 		if (groups == null) groups = new Map();
 		var g = groups.get(name);
@@ -395,6 +394,7 @@ class Scene {
 			parent.name = sceneName;
 		}
 		Data.getSceneRaw(sceneName, function(format: TSceneFormat) {
+			parent.sceneRaw = format; // Lets `Object.getGroup()` resolve this scene's collections
 			loadEmbeddedData(format.embedded_datas, function() { // Additional scene assets
 				#if arm_stream
 				objectsTraversed = 0;
