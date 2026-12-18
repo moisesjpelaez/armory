@@ -296,7 +296,7 @@ class Data {
 		}, overrideContext);
 	}
 
-	public static function getSceneRaw(file: String, done: TSceneFormat->Void) {
+	public static function getSceneRaw(file: String, done: TSceneFormat->Void, ?onError: kha.AssetError->Void) {
 		var cached = cachedSceneRaws.get(file);
 		if (cached != null) {
 			done(cached);
@@ -338,6 +338,9 @@ class Data {
 			}
 
 			returnSceneRaw(file, parsed);
+		}, function(error: kha.AssetError) {
+			loadingSceneRaws.remove(file);
+			if (onError != null) onError(error);
 		});
 	}
 
@@ -406,7 +409,7 @@ class Data {
 	#end
 
 	// Raw assets
-	public static function getBlob(file: String, done: kha.Blob->Void) {
+	public static function getBlob(file: String, done: kha.Blob->Void, ?onError: kha.AssetError->Void) {
 		var cached = cachedBlobs.get(file); // Is already cached
 		if (cached != null) {
 			done(cached);
@@ -416,7 +419,7 @@ class Data {
 		var loading = loadingBlobs.get(file); // Is already being loaded
 		if (loading != null) {
 			loading.push(done);
-			//return;
+			return;
 		}
 
 		loadingBlobs.set(file, [done]); // Start loading
@@ -426,6 +429,9 @@ class Data {
 			for (f in loadingBlobs.get(file)) f(b);
 			loadingBlobs.remove(file);
 			assetsLoaded++;
+		}, function(error: kha.AssetError) {
+			loadingBlobs.remove(file);
+			if (onError != null) onError(error);
 		});
 	}
 
