@@ -1,7 +1,7 @@
 package armory.logicnode;
 
 #if arm_debug
-import armory.trait.internal.DebugConsole;
+import armory.system.DebugConsole;
 #end
 
 class MergedMouseNode extends LogicNode {

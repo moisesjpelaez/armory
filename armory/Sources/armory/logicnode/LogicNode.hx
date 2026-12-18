@@ -12,7 +12,7 @@ class LogicNode {
 
 		#if (arm_debug)
 		public function watch(b: Bool) { // Watch in debug console
-			var nodes = armory.trait.internal.DebugConsole.watchNodes;
+			var nodes = armory.system.DebugConsole.watchNodes;
 			b ? nodes.push(this) : nodes.remove(this);
 		}
 		#end
