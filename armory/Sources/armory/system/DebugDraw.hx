@@ -1,4 +1,4 @@
-package armory.trait.internal;
+package armory.system;
 
 #if arm_debug
 

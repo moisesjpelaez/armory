@@ -150,7 +150,7 @@ class DebugConsole {
 
 		if (!debugDrawSet) {
 			debugDrawSet = true;
-			armory.trait.internal.DebugDraw.notifyOnRender(function(draw: armory.trait.internal.DebugDraw) {
+			DebugDraw.notifyOnRender(function(draw: DebugDraw) {
 				if (selectedObject != null) draw.bounds(selectedObject.transform);
 			});
 		}
