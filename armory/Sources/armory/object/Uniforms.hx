@@ -199,7 +199,7 @@ class Uniforms {
 			#end
 			#if arm_debug
 			case "_debugFloat": {
-				return armory.trait.internal.DebugConsole.debugFloat;
+				return armory.system.DebugConsole.debugFloat;
 			}
 			#end
 			#if rp_bloom

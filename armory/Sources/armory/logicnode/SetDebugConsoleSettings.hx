@@ -1,5 +1,5 @@
 package armory.logicnode;
-import armory.trait.internal.DebugConsole;
+import armory.system.DebugConsole;
 
 class SetDebugConsoleSettings extends LogicNode {
 
@@ -12,19 +12,19 @@ class SetDebugConsoleSettings extends LogicNode {
 	override function run(from: Int) {
 		#if arm_debug
 		var visible: Dynamic = inputs[1].get();
-		armory.trait.internal.DebugConsole.setVisible(visible);
+		armory.system.DebugConsole.setVisible(visible);
 
 		var scale: Dynamic = inputs[2].get();
 		if ((scale >= 0.3) && (scale <= 10.0))
-			armory.trait.internal.DebugConsole.setScale(scale);
+			armory.system.DebugConsole.setScale(scale);
 
 		switch (property0) {
 		case "left":
-			return armory.trait.internal.DebugConsole.setPosition(PositionStateEnum.Left);
+			return armory.system.DebugConsole.setPosition(PositionStateEnum.Left);
 		case "center":
-			return armory.trait.internal.DebugConsole.setPosition(PositionStateEnum.Center);
+			return armory.system.DebugConsole.setPosition(PositionStateEnum.Center);
 		case "right":
-			return armory.trait.internal.DebugConsole.setPosition(PositionStateEnum.Right);
+			return armory.system.DebugConsole.setPosition(PositionStateEnum.Right);
 		}
 		#end
 		runOutput(0);

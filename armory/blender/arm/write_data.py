@@ -672,6 +672,20 @@ class Main {
             elif wrd.arm_canvas_img_scaling_quality == 'high':
                 f.write("\n" + content_indent + "armory.ui.Canvas.imageScaleQuality = kha.graphics2.ImageScaleQuality.High;")
 
+        if wrd.arm_debug_console:
+            position = {'Left': 0, 'Center': 1}.get(wrd.arm_debug_console_position, 2)
+            args = [
+                arm.utils.get_ui_scale(),
+                wrd.arm_debug_console_scale,
+                position,
+                int(wrd.arm_debug_console_visible),
+                int(wrd.arm_debug_console_trace_pos),
+                'cast ' + str(int(arm.utils.get_debug_console_visible_sc())),
+                'cast ' + str(int(arm.utils.get_debug_console_scale_in_sc())),
+                'cast ' + str(int(arm.utils.get_debug_console_scale_out_sc()))
+            ]
+            f.write("\n" + content_indent + "armory.system.Starter.startDebugConsole = function() { new armory.system.DebugConsole(" + ", ".join(str(a) for a in args) + "); };")
+
         # Write Starter.main call
         starter_indent = content_indent + "    "
         f.write("\n" + content_indent + "armory.system.Starter.main(")

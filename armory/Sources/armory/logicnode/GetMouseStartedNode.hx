@@ -3,7 +3,7 @@ package armory.logicnode;
 import iron.system.Input;
 
 #if arm_debug
-import armory.trait.internal.DebugConsole;
+import armory.system.DebugConsole;
 #end
 
 class GetMouseStartedNode extends LogicNode {

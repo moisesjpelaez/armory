@@ -1,4 +1,4 @@
-package armory.trait.internal;
+package armory.system;
 
 import iron.Trait;
 #if arm_debug
@@ -19,11 +19,8 @@ import armory.renderpath.Inc.ShadowMapAtlas;
 @:access(zui.Zui)
 @:access(armory.logicnode.LogicNode)
 #end
-class DebugConsole extends Trait {
-
-#if (!arm_debug)
-	public function new() { super(); }
-#else
+class DebugConsole {
+#if arm_debug
 
 	public static var visible = true;
 	public static var traceWithPosition = true;
@@ -33,8 +30,6 @@ class DebugConsole extends Trait {
 		Whether any window of the debug console was hovered in the last drawn frame.
 		If `visible` is `false`, the value of this variable is also `false`.
 	**/
-	// NOTE If there is more than one debug console for whatever reason
-	//  (technically possible but stupid) this will only work for the last drawn debug console
 	public static var isDebugConsoleHovered(default, null) = false;
 
 	static var ui: Zui;
@@ -91,7 +86,6 @@ class DebugConsole extends Trait {
 	public function new(scaleFactor = 1.0, scaleDebugConsole = 1.0, positionDebugConsole = 2, visibleDebugConsole = 1,
 	traceWithPosition = 1, keyCodeVisible = kha.input.KeyCode.Tilde, keyCodeScaleIn = kha.input.KeyCode.OpenBracket,
 	keyCodeScaleOut = kha.input.KeyCode.CloseBracket) {
-		super();
 		this.scaleFactor = scaleFactor;
 		this.mouse = iron.system.Input.getMouse();
 		DebugConsole.traceWithPosition = traceWithPosition == 1;
@@ -106,8 +100,14 @@ class DebugConsole extends Trait {
 			shortcutScaleIn = keyCodeScaleIn;
 			shortcutScaleOut = keyCodeScaleOut;
 
-			notifyOnRender2D(render2D);
-			notifyOnUpdate(update);
+			// Always draw on top
+			kha.System.notifyOnFrames(function(frames: Array<kha.Framebuffer>) {
+				var g = frames[0].g2;
+				g.begin(false);
+				render2D(g);
+				g.end();
+			});
+			iron.App.notifyOnUpdate(update);
 			if (haxeTrace == null) {
 				haxeTrace = haxe.Log.trace;
 				haxe.Log.trace = consoleTrace;
@@ -150,7 +150,7 @@ class DebugConsole extends Trait {
 
 		if (!debugDrawSet) {
 			debugDrawSet = true;
-			armory.trait.internal.DebugDraw.notifyOnRender(function(draw: armory.trait.internal.DebugDraw) {
+			DebugDraw.notifyOnRender(function(draw: DebugDraw) {
 				if (selectedObject != null) draw.bounds(selectedObject.transform);
 			});
 		}
@@ -188,7 +188,19 @@ class DebugConsole extends Trait {
 		haxeTrace(v, inf);
 	}
 
+	static function isInActiveScene(o: iron.object.Object): Bool {
+		var root = iron.Scene.active.root;
+		while (o != null) {
+			if (o == root) return true;
+			o = o.parent;
+		}
+		return false;
+	}
+
 	function render2D(g: kha.graphics2.Graphics) {
+		if (iron.Scene.active == null || !iron.Scene.active.ready) return;
+		if (selectedObject != null && !isInActiveScene(selectedObject)) selectedObject = null;
+
 		var hwin = Id.handle();
 		var htab = Id.handle({position: 0});
 
@@ -280,7 +292,7 @@ class DebugConsole extends Trait {
 
 					function drawObjectNameInList(object: iron.object.Object, selected: Bool) {
 						var _y = ui._y;
-						
+
 						if (object.parent.name == 'Root' && object.raw == null)
 							ui.text('[ '+object.uid+' ] : '+object.name+' ( '+iron.Scene.active.raw.world_ref+' )');
 						else
@@ -535,7 +547,7 @@ class DebugConsole extends Trait {
 						}
 
 						var col: Array<String> = [];
-				
+
 						for (g in iron.Scene.active.raw.groups){
 							if(iron.Scene.active.getGroup(g.name).indexOf(selectedObject) != -1) col.push(g.name);
 						}
