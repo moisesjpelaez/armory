@@ -264,7 +264,7 @@ let options: Array<any> = [
 	{
 		full: 'pak',
 		value: false,
-		description: 'Pack HL assets into data.pak (not used with --jit)'
+		description: 'Pack assets into data.pak (not used with --jit)'
 	}
 ];
 

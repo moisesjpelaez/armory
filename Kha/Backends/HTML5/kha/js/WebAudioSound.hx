@@ -58,6 +58,14 @@ import kha.audio2.Audio;
 class WebAudioSound extends kha.Sound {
 	public function new(filename: String, done: kha.Sound->Void, failed: AssetError->Void) {
 		super();
+		#if kha_pak
+		final data = kha.LoaderImpl.pakData(filename);
+		if (data != null) {
+			compressedData = Bytes.ofData(data.slice().buffer);
+			done(this);
+			return;
+		}
+		#end
 		var request = untyped new XMLHttpRequest();
 		request.open("GET", filename, true);
 		request.responseType = "arraybuffer";

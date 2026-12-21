@@ -18,11 +18,62 @@ class LoaderImpl {
 	@:allow(kha.SystemImpl)
 	static var dropFiles = new Map<String, js.html.File>();
 
+	#if kha_pak
+	static var pak: Map<String, js.lib.Uint8Array> = null;
+	static var pakWaiting: Array<Void->Void> = null;
+
+	// "KPAK", u32 index size, u32 count, index: count * (u64 offset, u64 size, u64 name offset) + names, data
+	static function loadPak(next: Void->Void) {
+		if (pakWaiting != null) {
+			pakWaiting.push(next);
+			return;
+		}
+		pakWaiting = [next];
+		var request = new XMLHttpRequest();
+		request.open("GET", "data.pak", true);
+		request.responseType = ARRAYBUFFER;
+		request.onloadend = function() {
+			pak = new Map();
+			var buffer: js.lib.ArrayBuffer = request.response;
+			if (buffer != null && buffer.byteLength >= 12 && new js.lib.DataView(buffer).getUint32(0, true) == 0x4B41504B) {
+				var view = new js.lib.DataView(buffer);
+				var bytes = new js.lib.Uint8Array(buffer);
+				var decoder = new js.html.TextDecoder();
+				for (i in 0...view.getUint32(8, true)) {
+					var entry = 12 + i * 24;
+					var offset = view.getUint32(entry, true);
+					var name = 12 + view.getUint32(entry + 16, true);
+					var end = name;
+					while (bytes[end] != 0)
+						end++;
+					pak.set(decoder.decode(bytes.subarray(name, end)), bytes.subarray(offset, offset + view.getUint32(entry + 8, true)));
+				}
+			}
+			var waiting = pakWaiting;
+			pakWaiting = null;
+			for (f in waiting)
+				f();
+		};
+		request.send(null);
+	}
+
+	public static function pakData(file: String): js.lib.Uint8Array {
+		file = file.replace("\\", "/");
+		return pak.get(file.startsWith("./") ? file.substr(2) : file);
+	}
+	#end
+
 	public static function getImageFormats(): Array<String> {
 		return ["png", "jpg", "hdr"];
 	}
 
 	public static function loadImageFromDescription(desc: Dynamic, done: kha.Image->Void, failed: AssetError->Void) {
+		#if kha_pak
+		if (pak == null) {
+			loadPak(() -> loadImageFromDescription(desc, done, failed));
+			return;
+		}
+		#end
 		var readable = Reflect.hasField(desc, "readable") ? desc.readable : false;
 		if (StringTools.endsWith(desc.files[0], ".hdr")) {
 			loadBlobFromDescription(desc, function(blob) {
@@ -36,6 +87,18 @@ class LoaderImpl {
 			img.onerror = function(event: Dynamic) failed({url: desc.files[0], error: event});
 			img.onload = function(event: Dynamic) done(Image.fromImage(img, readable));
 			img.crossOrigin = "";
+			#if kha_pak
+			final data = pakData(desc.files[0]);
+			if (data != null) {
+				final url = js.html.URL.createObjectURL(new js.html.Blob([data]));
+				img.onload = function(event: Dynamic) {
+					js.html.URL.revokeObjectURL(url);
+					done(Image.fromImage(img, readable));
+				};
+				img.src = url;
+				return;
+			}
+			#end
 			img.src = desc.files[0];
 		}
 	}
@@ -57,6 +120,12 @@ class LoaderImpl {
 	}
 
 	public static function loadSoundFromDescription(desc: Dynamic, done: kha.Sound->Void, failed: AssetError->Void) {
+		#if kha_pak
+		if (pak == null) {
+			loadPak(() -> loadSoundFromDescription(desc, done, failed));
+			return;
+		}
+		#end
 		if (SystemImpl._hasWebAudio) {
 			#if !kha_debug_html5
 			var element = Browser.document.createAudioElement();
@@ -189,6 +258,17 @@ class LoaderImpl {
 	}
 
 	public static function loadBlobFromDescription(desc: Dynamic, done: Blob->Void, failed: AssetError->Void) {
+		#if kha_pak
+		if (pak == null) {
+			loadPak(() -> loadBlobFromDescription(desc, done, failed));
+			return;
+		}
+		final data = pakData(desc.files[0]);
+		if (data != null) {
+			done(new Blob(Bytes.ofData(data.slice().buffer)));
+			return;
+		}
+		#end
 		#if kha_debug_html5
 		var file: String = desc.files[0];
 

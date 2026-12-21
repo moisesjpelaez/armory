@@ -875,6 +875,7 @@ class ARM_PT_ArmoryExporterPanel(bpy.types.Panel):
         col.prop(wrd, 'arm_optimize_data')
         col.prop(wrd, 'arm_asset_compression')
         col.prop(wrd, 'arm_single_data_file')
+        col.prop(wrd, 'arm_pack_assets')
 
 class ExporterTargetSettingsMixin:
     """Mixin for common exporter setting subpanel functionality.
@@ -1051,7 +1052,6 @@ class ARM_PT_ArmoryExporterWindowsSettingsPanel(ExporterTargetSettingsMixin, bpy
         sub = col.column()
         sub.enabled = wrd.arm_project_win_build != 'nothing'
         sub.prop(wrd, 'arm_project_win_build_mode')
-        sub.prop(wrd, 'arm_project_win_pak')
 
 class ARM_PT_ArmoryProjectPanel(bpy.types.Panel):
     bl_label = "Armory Project"

@@ -262,7 +262,7 @@ let options = [
     {
         full: 'pak',
         value: false,
-        description: 'Pack HL assets into data.pak (not used with --jit)'
+        description: 'Pack assets into data.pak (not used with --jit)'
     }
 ];
 let parsedOptions = new Options_1.Options();

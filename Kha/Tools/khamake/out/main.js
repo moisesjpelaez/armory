@@ -116,6 +116,8 @@ async function exportProjectFiles(name, resourceDir, options, exporter, korehl, 
         haxeOptions.defines.push('kha_project_name=' + haxeOptions.name);
         if (options.livereload)
             haxeOptions.defines.push('kha_live_reload');
+        if (options.pak)
+            haxeOptions.defines.push('kha_pak');
         if (options.debug && haxeOptions.parameters.indexOf('-debug') < 0) {
             haxeOptions.parameters.push('-debug');
         }

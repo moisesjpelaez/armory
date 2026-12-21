@@ -169,6 +169,7 @@ export class Html5Exporter extends KhaExporter {
 				fs.writeFileSync(index.toString(), protoindex);
 			}
 		}
+		this.updatePak();
 	}
 
 	/*copyMusic(platform, from, to, encoders, callback) {
@@ -206,21 +207,21 @@ export class Html5Exporter extends KhaExporter {
 		if (ogg) { files.push(to + '.ogg'); sizes.push(ogg_size); }
 		if (mp4) { files.push(to + '.mp4'); sizes.push(mp4_size); }
 		if (mp3) { files.push(to + '.mp3'); sizes.push(mp3_size); }
-		return { files: files, sizes: sizes };
+		return this.pack({ files: files, sizes: sizes });
 	}
 
 	async copyImage(platform: string, from: string, to: string, options: any, cache: any) {
 		let format = await exportImage(this.options.kha, this.options.kraffiti, from, path.join(this.options.to, this.sysdir(), to), options, undefined, false, false, cache);
 		let stat = await fs.stat(path.join(this.options.to, this.sysdir(), to + '.' + format));
 		let size = stat.size;
-		return { files: [to + '.' + format], sizes: [size]};
+		return this.pack({ files: [to + '.' + format], sizes: [size]});
 	}
 
 	async copyBlob(platform: string, from: string, to: string, options: any) {
 		fs.copySync(from.toString(), path.join(this.options.to, this.sysdir(), to), { overwrite: true, dereference: true });
 		let stat = await fs.stat(path.join(this.options.to, this.sysdir(), to));
 		let size = stat.size;
-		return { files: [to], sizes: [size]};
+		return this.pack({ files: [to], sizes: [size]});
 	}
 
 	async copyVideo(platform: string, from: string, to: string, options: any) {
