@@ -66,12 +66,14 @@ if (platform === Platform.Windows) {
 	project.addLib('ole32');
 	project.addLib('oleaut32');
 	project.addLib('uuid');
+	project.addLib('gdi32');
 
 	if (graphics === GraphicsApi.OpenGL) {
 		g4 = true;
 		addBackend('Graphics4/OpenGL');
 		addKincDefine('OPENGL');
 		project.addDefine('GLEW_STATIC');
+		project.addLib('opengl32');
 	}
 	else if (graphics === GraphicsApi.Direct3D11) {
 		g4 = true;

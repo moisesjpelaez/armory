@@ -21,7 +21,7 @@ if (Options.hdll) {
 	await project.addProject(path.resolve(__dirname, '../../Kore'));
 	project.flatten();
 	project.addDefine('KINC_NO_MAIN');
-	project.addLib(path.resolve(__dirname, '../../Tools/windows_x64/hl/libhl'));
+	project.addLib(path.resolve(__dirname, '../../Tools/windows_x64/hl/libhl').replace(/\\/g, '/'));
 }
 else {
 	project.addFiles('hl/include/**', 'hl/src/std/**', 'hl/src/gc.c', 'hl/src/hl.h', 'hl/src/hlc.h', 'hl/src/hlmodule.h', 'hl/src/opcodes.h');

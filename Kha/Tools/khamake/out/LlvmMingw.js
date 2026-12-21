@@ -58,7 +58,7 @@ async function parallel(jobs) {
     if (failure !== null)
         throw failure;
 }
-async function compile(buildDir, name, icon, stackSize, options) {
+async function compile(buildDir, name, icon, stackSize, options, dll = false) {
     buildDir = path.resolve(buildDir);
     const bin = path.join(options.kha, 'Tools', 'windows_x64', 'llvm-mingw', 'bin');
     const project = fs.readJsonSync(path.join(buildDir, name + '.json'));
@@ -94,27 +94,29 @@ async function compile(buildDir, name, icon, stackSize, options) {
     }
     log.info('Compiling ' + jobs.length + ' of ' + objects.length + ' files with llvm-mingw.');
     await parallel(jobs);
-    await Icon.exportIco(icon, path.join(buildDir, 'icon.ico'), options.from, options);
-    fs.copySync(path.join(__dirname, '..', 'Data', 'hl', 'app.manifest'), path.join(buildDir, 'app.manifest'));
-    fs.writeFileSync(path.join(buildDir, 'resources.rc'), '107 ICON "icon.ico"\n1 24 "app.manifest"\n');
-    const resources = path.join(objDir, 'resources.o');
-    await spawn(path.join(bin, 'llvm-windres.exe'), ['--no-preprocess', 'resources.rc', resources], buildDir);
-    objects.push(resources);
-    const exe = path.join(project.debugDir, name + '.exe');
+    if (!dll) {
+        await Icon.exportIco(icon, path.join(buildDir, 'icon.ico'), options.from, options);
+        fs.copySync(path.join(__dirname, '..', 'Data', 'hl', 'app.manifest'), path.join(buildDir, 'app.manifest'));
+        fs.writeFileSync(path.join(buildDir, 'resources.rc'), '107 ICON "icon.ico"\n1 24 "app.manifest"\n');
+        const resources = path.join(objDir, 'resources.o');
+        await spawn(path.join(bin, 'llvm-windres.exe'), ['--no-preprocess', 'resources.rc', resources], buildDir);
+        objects.push(resources);
+    }
+    const output = dll ? path.join(buildDir, name + '.hdll') : path.join(project.debugDir, name + '.exe');
     const objectsFile = path.join(objDir, 'objects.rsp');
     fs.writeFileSync(objectsFile, objects.map(object => '"' + object.replace(/\\/g, '/') + '"').join('\n'));
-    const args = ['@' + objectsFile, '-o', exe, '-static', '-mwindows'];
+    const args = ['@' + objectsFile, '-o', output, '-static', dll ? '-shared' : '-mwindows'];
     if (options.debug)
         args.push('-g', '-Wl,--pdb=');
     else
-        fs.removeSync(exe.substr(0, exe.length - 4) + '.pdb');
+        fs.removeSync(output.replace(/\.\w+$/, '.pdb'));
     if (stackSize)
         args.push('-Wl,--stack,' + stackSize);
     for (const lib of project.libraries)
         args.push(/[\\/]/.test(lib) ? path.resolve(options.from, lib) + '.lib' : '-l' + lib);
-    log.info('Linking ' + exe);
+    log.info('Linking ' + output);
     await spawn(path.join(bin, 'clang++.exe'), args);
-    return exe;
+    return output;
 }
 exports.compile = compile;
 //# sourceMappingURL=LlvmMingw.js.map
