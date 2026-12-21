@@ -33,7 +33,7 @@ supported_versions = [
     ('15', '2017', 'Visual Studio 2017 (version 15)'),
     ('16', '2019', 'Visual Studio 2019 (version 16)'),
     ('17', '2022', 'Visual Studio 2022 (version 17)'),
-    ('18', '2026', 'Visual Studio 2022 (version 18)')
+    ('18', '2026', 'Visual Studio 2026 (version 18)')
 ]
 
 # version_major to --visualstudio parameter
@@ -139,8 +139,13 @@ def open_project_in_vs(version_major: str, version_min_full: Optional[str] = Non
             log.warn(f'Could not open project in Visual Studio, {vs_info["name"]} was not found.')
             return False
 
+    devenv_paths = [os.path.join(i['path'], 'Common7', 'IDE', 'devenv.exe') for i in _installed_versions if i['version_major'] == installation['version_major']]
+    devenv_path = next((p for p in devenv_paths if os.path.isfile(p)), None)
+    if devenv_path is None:
+        log.warn(f'Could not open project in Visual Studio, {installation["name"]} has no IDE. Use "Compile" instead.')
+        return False
+
     sln_path = get_sln_path()
-    devenv_path = os.path.join(installation['path'], 'Common7', 'IDE', 'devenv.exe')
     cmd = ['start', devenv_path, sln_path]
 
     try:
@@ -240,7 +245,7 @@ def _vswhere_get_instances(silent=False) -> Optional[list[dict[str, Any]]]:
     # vswhere.exe only exists at that location since VS2017 v15.2, for
     # earlier versions we'd need to package vswhere with Armory
     exe_path = os.path.join(os.environ["ProgramFiles(x86)"], 'Microsoft Visual Studio', 'Installer', 'vswhere.exe')
-    command = [exe_path, '-format', 'json', '-utf8']
+    command = [exe_path, '-products', '*', '-format', 'json', '-utf8']
 
     try:
         result = subprocess.check_output(command)
@@ -272,9 +277,9 @@ def get_project_name():
 
 
 def get_sln_path() -> str:
-    project_path = get_project_path()
-    project_name = get_project_name()
-    return os.path.join(project_path, project_name + '.sln')
+    base_path = os.path.join(get_project_path(), get_project_name())
+    paths = [p for p in (base_path + '.slnx', base_path + '.sln') if os.path.isfile(p)]
+    return max(paths, key=os.path.getmtime) if paths else base_path + '.sln'
 
 
 def get_vcxproj_path() -> str:
@@ -287,11 +292,16 @@ def fetch_project_version() -> tuple[Optional[str], Optional[str], Optional[str]
     version_major = None
     version_min_full = None
 
+    sln_path = get_sln_path()
+    if sln_path.endswith('.slnx'):
+        # kmake only writes .slnx for VS 2026, the format has no version header
+        return '18', None, None
+
     try:
         # References:
         # https://learn.microsoft.com/en-us/visualstudio/extensibility/internals/solution-dot-sln-file?view=vs-2022#file-header
         # https://github.com/Kode/kmake/blob/a104a89b55218054ceed761d5bc75d6e5cd60573/kmake/src/Exporters/VisualStudioExporter.ts#L188-L225
-        with open(get_sln_path(), 'r') as file:
+        with open(sln_path, 'r') as file:
             for linenum, line in enumerate(file):
                 line = line.strip()
 

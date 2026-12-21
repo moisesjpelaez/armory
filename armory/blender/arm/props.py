@@ -165,7 +165,7 @@ def init_properties():
     # Windows Settings
     bpy.types.World.arm_project_win_list_vs = EnumProperty(
         items=arm.utils_vs.supported_versions,
-        name="Visual Studio Version", default='17', update=assets.invalidate_compiler_cache)
+        name="Visual Studio Version", default='18', update=assets.invalidate_compiler_cache)
     bpy.types.World.arm_project_win_build = EnumProperty(
         items=[('nothing', 'Nothing', 'Nothing'),
                ('open', 'Open in Visual Studio', 'Open in Visual Studio'),
