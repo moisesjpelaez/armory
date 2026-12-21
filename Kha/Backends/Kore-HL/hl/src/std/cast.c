@@ -28,9 +28,35 @@ static void invalid_cast( hl_type *from, hl_type *to ) {
 	hl_error("Can't cast %s to %s",hl_type_str(from),hl_type_str(to));
 }
 
+
+static vdynamic static_ints[256];
+static bool static_ints_init = false;
+
+static vdynamic *hl_dyni32( int v ) {
+	signed char b = (signed char)v;
+	if( b == v ) {
+		if( !static_ints_init ) {
+			int i;
+			for(i=-128;i<128;i++) {
+				static_ints[i&0xFF].t = &hlt_i32;
+				static_ints[i&0xFF].v.i = i;
+			}
+			static_ints_init = true;
+		}
+		return &static_ints[v&0xFF];
+	}
+	vdynamic *d = (vdynamic*)hl_gc_alloc_noptr(sizeof(vdynamic));
+	d->t = &hlt_i32;
+	d->v.i = v;
+	return d;
+
+}
+
 HL_PRIM vdynamic *hl_make_dyn( void *data, hl_type *t ) {
 	vdynamic *v;
 	switch( t->kind ) {
+	case HVOID:
+		return NULL;
 	case HUI8:
 		v = (vdynamic*)hl_gc_alloc_noptr(sizeof(vdynamic));
 		v->t = t;
@@ -42,11 +68,9 @@ HL_PRIM vdynamic *hl_make_dyn( void *data, hl_type *t ) {
 		v->v.i = *(unsigned short*)data;
 		return v;
 	case HI32:
-		v = (vdynamic*)hl_gc_alloc_noptr(sizeof(vdynamic));
-		v->t = t;
-		v->v.i = *(int*)data;
-		return v;
+		return hl_dyni32(*(int*)data);
 	case HI64:
+	case HGUID:
 		v = (vdynamic*)hl_gc_alloc_noptr(sizeof(vdynamic));
 		v->t = t;
 		v->v.i64 = *(int64*)data;
@@ -96,6 +120,7 @@ HL_PRIM int hl_dyn_casti( void *data, hl_type *t, hl_type *to ) {
 	case HI32:
 		return *(int*)data;
 	case HI64:
+	case HGUID:
 		return (int)*(int64*)data;
 	case HF32:
 		return (int)*(float*)data;
@@ -132,6 +157,7 @@ HL_PRIM int64 hl_dyn_casti64( void *data, hl_type *t ) {
 	case HI32:
 		return *(int*)data;
 	case HI64:
+	case HGUID:
 		return *(int64*)data;
 	case HF32:
 		return (int64)*(float*)data;
@@ -157,6 +183,7 @@ HL_PRIM void *hl_dyn_castp( void *data, hl_type *t, hl_type *to ) {
 	if( to->kind == HDYN && hl_is_dynamic(t) )
 		return *(vdynamic**)data;
 	if( t->kind == HDYN || t->kind == HNULL ) {
+		ASAN_JIT_STACK(data, HL_WSIZE);
 		vdynamic *v = *(vdynamic**)data;
 		if( v == NULL )
 			return NULL;
@@ -165,6 +192,7 @@ HL_PRIM void *hl_dyn_castp( void *data, hl_type *t, hl_type *to ) {
 		t = v->t;
 		if( !hl_is_dynamic(t) ) data = &v->v;
 	} else if( hl_is_dynamic(t) ) {
+		ASAN_JIT_STACK(data, HL_WSIZE);
 		vdynamic *v = *(vdynamic**)data;
 		if( v == NULL ) return NULL;
 		t = v->t;
@@ -178,7 +206,7 @@ HL_PRIM void *hl_dyn_castp( void *data, hl_type *t, hl_type *to ) {
 			hl_type_obj *t1 = t->obj;
 			hl_type_obj *t2 = to->obj;
 			while( true ) {
-				if( t1 == t2 )
+				if( t1 == t2 || t1->name == t2->name )
 					return *(void**)data;
 				if( t1->super == NULL )
 					break;
@@ -231,6 +259,7 @@ HL_PRIM void *hl_dyn_castp( void *data, hl_type *t, hl_type *to ) {
 				return hl_make_dyn(&v,to->tparam);
 			}
 		case HI64:
+		case HGUID:
 			{
 				int64 v = hl_dyn_casti64(data,t);
 				return hl_make_dyn(&v,to->tparam);
@@ -261,6 +290,7 @@ HL_PRIM void *hl_dyn_castp( void *data, hl_type *t, hl_type *to ) {
 				return v;
 			}
 		case HI64:
+		case HGUID:
 			{
 				int64 *d = (int64*)hl_gc_alloc_noptr(sizeof(int64));
 				*d = hl_dyn_casti64(data,t);
@@ -398,13 +428,15 @@ HL_PRIM int hl_dyn_compare( vdynamic *a, vdynamic *b ) {
 		return (int)a->v.ui16 - (int)b->v.ui16;
 	case TK2(HI32,HI32):
 		{
-			int d = a->v.i - b->v.i;
-			return d == hl_invalid_comparison ? -1 : d;
+			int ia = a->v.i;
+			int ib = b->v.i;
+			return ia == ib ? 0 : (ia > ib ? 1 : -1);
 		}
 	case TK2(HI64,HI64):
 		{
-			int64 d = a->v.i64 - b->v.i64;
-			return d == 0 ? 0 : (d > 0 ? 1 : -1);
+			int64 ia = a->v.i64;
+			int64 ib = b->v.i64;
+			return ia == ib ? 0 : (ia > ib ? 1 : -1);
 		}
 	case TK2(HF32,HF32):
 		return fcompare(a->v.f,b->v.f);
@@ -468,6 +500,7 @@ HL_PRIM void hl_write_dyn( void *data, hl_type *t, vdynamic *v, bool is_tmp ) {
 		*(int*)data = hl_dyn_casti(&v,&hlt_dyn,t);
 		break;
 	case HI64:
+	case HGUID:
 		*(int64*)data = hl_dyn_casti64(&v,&hlt_dyn);
 		break;
 	case HF32:
@@ -521,12 +554,6 @@ static vdynamic *hl_dynf64( double v ) {
 	return d;
 }
 
-static vdynamic *hl_dyni32( int v ) {
-	vdynamic *d = hl_alloc_dynamic(&hlt_i32);
-	d->v.i = v;
-	return d;
-}
-
 static bool is_number( hl_type *t ) {
 	return t->kind >= HUI8 && t->kind <= HBOOL;
 }
@@ -566,9 +593,13 @@ HL_PRIM vdynamic *hl_dyn_op( int op, vdynamic *a, vdynamic *b ) {
 	return NULL;
 }
 
+HL_PRIM int64 hl_value_address( vdynamic *v ) {
+	return (int64)(int_val)(v && !hl_is_dynamic(v->t) ? v->v.ptr : v);
+}
+
 DEFINE_PRIM(_I32, dyn_compare, _DYN _DYN);
 DEFINE_PRIM(_DYN, value_cast, _DYN _TYPE);
 DEFINE_PRIM(_BOOL, type_safe_cast, _TYPE _TYPE);
 DEFINE_PRIM(_DYN, dyn_op, _I32 _DYN _DYN);
 DEFINE_PRIM(_I32, ptr_compare, _DYN _DYN);
-
+DEFINE_PRIM(_I64, value_address, _DYN);
