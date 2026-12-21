@@ -47,4 +47,5 @@ export class Options {
 	theora: string;
 
 	nosigning: boolean;
+	jit: boolean;
 }

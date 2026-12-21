@@ -519,6 +519,8 @@ def compile(assets_only=False):
         kha_target_name = arm.utils.get_kha_target(target_name)
         if kha_target_name != '':
             cmd.append(kha_target_name)
+        if state.is_play and kha_target_name == 'windows-hl':
+            cmd.append('--jit')
         ffmpeg_path = arm.utils.get_ffmpeg_path()
         if ffmpeg_path not in (None, ''):
             cmd.append('--ffmpeg')
@@ -565,7 +567,7 @@ def compile(assets_only=False):
         compilation_server = False
 
         cmd.append('--to')
-        if (kha_target_name == 'krom' and not state.is_publish) or (kha_target_name == 'html5' and not state.is_publish):
+        if state.is_play or (kha_target_name in ('krom', 'html5') and not state.is_publish):
             cmd.append(arm.utils.build_dir() + '/debug')
             # Start compilation server
             if kha_target_name == 'krom' and arm.utils.get_compilation_server() and not assets_only and wrd.arm_cache_build:
@@ -732,16 +734,24 @@ def runtime_to_target():
     wrd = bpy.data.worlds['Arm']
     if wrd.arm_runtime == 'Krom':
         return 'krom'
+    if wrd.arm_runtime == 'Hashlink':
+        return 'windows-hl'
     return 'html5'
 
 def get_khajs_path(target):
     if target == 'krom':
         return arm.utils.build_dir() + '/debug/krom/krom.js'
+    if target == 'windows-hl':
+        return arm.utils.build_dir() + '/debug/windows-hl/hlboot.dat'
     return arm.utils.build_dir() + '/debug/html5/kha.js'
 
 def play():
     global scripts_mtime
     wrd = bpy.data.worlds['Arm']
+
+    if wrd.arm_runtime == 'Hashlink' and arm.utils.get_os() != 'win':
+        log.error('The Hashlink runtime is only available on Windows')
+        return
 
     if not build(target=runtime_to_target(), is_play=True):
         return
@@ -858,6 +868,10 @@ def build_success():
                     cmd.append(str(pid))
                 if wrd.arm_audio == 'Disabled':
                     cmd.append('--nosound')
+        elif wrd.arm_runtime == 'Hashlink':
+            path = arm.utils.get_fp_build() + '/debug/windows-hl'
+            os.chdir(path)
+            cmd = [path + '/hl.exe']
         try:
             state.proc_play = run_proc(cmd, play_done)
         except Exception:
