@@ -15,7 +15,6 @@ import arm.api
 import arm.nodes_logic
 import arm.make_state as state
 import arm.utils
-import arm.utils_vs
 from arm import live_patch, log, make, props
 from arm.logicnode import arm_nodes
 
@@ -29,7 +28,6 @@ if arm.is_reload(__name__):
     state = arm.reload_module(state)
     props = arm.reload_module(props)
     arm.utils = arm.reload_module(arm.utils)
-    arm.utils_vs = arm.reload_module(arm.utils_vs)
 else:
     arm.enable_reload(__name__)
 
@@ -56,13 +54,6 @@ def on_depsgraph_update_post(self):
                 bpy.data.node_groups[uid.name].arm_cached = False
             elif isinstance(uid, bpy.types.Material) and uid.name in bpy.data.materials:
                 bpy.data.materials[uid.name].arm_cached = False
-
-    # Send last operator to Krom
-    wrd = bpy.data.worlds['Arm']
-    if state.proc_play is not None and state.target == 'krom' and wrd.arm_live_patch:
-        ops = bpy.context.window_manager.operators
-        if len(ops) > 0 and ops[-1] is not None:
-            live_patch.on_operator(ops[-1].bl_idname)
 
     # Hacky solution to update armory props after operator executions.
     # bpy.context.active_operator doesn't always exist, in some cases
@@ -287,15 +278,6 @@ def load_library(asset_name):
 
     for ref in data_refs:
         ref.use_fake_user = True
-
-
-def post_register():
-    """Called in start.py after all Armory modules have been registered.
-    It is also called in case of add-on reloads. Put code here that
-    needs to be run once at the beginning of each session.
-    """
-    if arm.utils.get_os_is_windows():
-        arm.utils_vs.fetch_installed_vs(silent=True)
 
 
 def register():

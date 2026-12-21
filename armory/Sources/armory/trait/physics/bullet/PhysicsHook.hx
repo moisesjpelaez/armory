@@ -176,8 +176,6 @@ class PhysicsHook extends Trait {
 		// 	var pivot = vec1;
 		// 	#if js
 		// 	constraint.getFrameOffsetA().setOrigin(pivot);
-		// 	#elseif cpp
-		// 	constraint.setFrameOffsetAOrigin(pivot);
 		// 	#end
 		// }
 	}

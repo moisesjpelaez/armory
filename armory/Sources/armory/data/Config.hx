@@ -17,13 +17,11 @@ class Config {
 	}
 
 	public static function save() {
+		#if hl
 		var path = iron.data.Data.dataPath + "config.arm";
-		var bytes = haxe.io.Bytes.ofString(haxe.Json.stringify(raw));
-		#if kha_krom
-		if (iron.data.Data.dataPath == '') path = Krom.getFilesLocation() + "/config.arm";
-		Krom.fileSaveBytes(path, bytes.getData());
-		#elseif kha_kore
-		sys.io.File.saveBytes(path, bytes);
+		var dir = haxe.io.Path.directory(path);
+		if (dir != "") sys.FileSystem.createDirectory(dir); // Removed when assets are packed
+		sys.io.File.saveContent(path, haxe.Json.stringify(raw));
 		#end
 	}
 

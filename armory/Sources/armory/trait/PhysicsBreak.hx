@@ -622,7 +622,6 @@ class ConvexBreaker {
 			scale_pos: maxdim
 		};
 
-		// Synchronous on Krom
 		var md = new MeshData(rawmesh, function(d: MeshData) {});
 		md.geom.calculateAABB();
 		return md;

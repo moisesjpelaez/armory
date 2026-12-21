@@ -175,12 +175,12 @@ def write_khafilejs(is_play, export_physics: bool, export_navigation: bool, expo
     do_relpath_sdk = rel_path and on_same_drive(sdk_path, project_path)
 
     # Determine if assets should go to data folder (used for hook assets and later)
-    use_data_dir = is_publish and (state.target == 'krom-windows' or state.target == 'krom-linux' or state.target == 'windows-hl' or state.target == 'windows' or state.target == 'linux-hl' or state.target == 'html5')
+    use_data_dir = is_publish and (state.target == 'windows-hl' or state.target == 'linux-hl' or state.target == 'html5')
 
     with arm.utils.open_file_if_changed('khafile.js', encoding="utf-8") as khafile:
         khafile.write(
 """// Auto-generated
-let project = new Project('""" + arm.utils.safesrc(wrd.arm_project_name + '-' + wrd.arm_project_version) + """');
+let project = new Project('""" + arm.utils.safesrc(wrd.arm_project_name) + """');
 
 """)
         # Add library hook assets
@@ -261,23 +261,13 @@ let project = new Project('""" + arm.utils.safesrc(wrd.arm_project_name + '-' + 
                 if os.path.isdir('Subprojects/' + lib):
                     khafile.write('await project.addProject("Subprojects/{0}");\n'.format(lib))
 
-        if state.target.startswith('krom'):
-            assets.add_khafile_def('js-es=6')
-
         if export_physics:
             assets.add_khafile_def('arm_physics')
             if wrd.arm_physics_engine == 'Bullet':
                 assets.add_khafile_def('arm_bullet')
                 if not os.path.exists('Libraries/haxebullet'):
                     khafile.write(add_armory_library(sdk_path + '/lib/', 'haxebullet', rel_path=do_relpath_sdk))
-                if state.target.startswith('krom'):
-                    ammojs_path = sdk_path + '/lib/haxebullet/ammo/ammo.wasm.js'
-                    ammojs_path = ammojs_path.replace('\\', '/').replace('//', '/')
-                    khafile.write(add_assets(ammojs_path, rel_path=do_relpath_sdk))
-                    ammojs_wasm_path = sdk_path + '/lib/haxebullet/ammo/ammo.wasm.wasm'
-                    ammojs_wasm_path = ammojs_wasm_path.replace('\\', '/').replace('//', '/')
-                    khafile.write(add_assets(ammojs_wasm_path, rel_path=do_relpath_sdk))
-                elif state.target == 'html5' or state.target == 'node':
+                if state.target == 'html5':
                     ammojs_path = sdk_path + '/lib/haxebullet/ammo/ammo.js'
                     ammojs_path = ammojs_path.replace('\\', '/').replace('//', '/')
                     khafile.write(add_assets(ammojs_path, rel_path=do_relpath_sdk))
@@ -290,14 +280,7 @@ let project = new Project('""" + arm.utils.safesrc(wrd.arm_project_name + '-' + 
             assets.add_khafile_def('arm_navigation')
             if not os.path.exists('Libraries/haxerecast'):
                 khafile.write(add_armory_library(sdk_path + '/lib/', 'haxerecast', rel_path=do_relpath_sdk))
-            if state.target.startswith('krom'):
-                recastjs_path = sdk_path + '/lib/haxerecast/recastjs/recast.wasm.js'
-                recastjs_path = recastjs_path.replace('\\', '/').replace('//', '/')
-                khafile.write(add_assets(recastjs_path, rel_path=do_relpath_sdk))
-                recastjs_wasm_path = sdk_path + '/lib/haxerecast/recastjs/recast.wasm.wasm'
-                recastjs_wasm_path = recastjs_wasm_path.replace('\\', '/').replace('//', '/')
-                khafile.write(add_assets(recastjs_wasm_path, rel_path=do_relpath_sdk))
-            elif state.target == 'html5' or state.target == 'node':
+            if state.target == 'html5':
                 recastjs_path = sdk_path + '/lib/haxerecast/recastjs/recast.js'
                 recastjs_path = recastjs_path.replace('\\', '/').replace('//', '/')
                 khafile.write(add_assets(recastjs_path, rel_path=do_relpath_sdk))
@@ -329,24 +312,13 @@ let project = new Project('""" + arm.utils.safesrc(wrd.arm_project_name + '-' + 
         if not wrd.arm_compiler_inline:
             khafile.write("project.addParameter('--no-inline');\n")
 
-        use_live_patch = arm.utils.is_livepatch_enabled()
-        if wrd.arm_debug_console or use_live_patch:
+        if wrd.arm_debug_console:
             import_traits.append('armory.trait.internal.Bridge')
-            if use_live_patch:
-                assets.add_khafile_def('arm_patch')
-                # Include all logic node classes so that they can later
-                # get instantiated
-                khafile.write("""project.addParameter("--macro include('armory.logicnode')");\n""")
 
         import_traits = list(set(import_traits))
         for i in range(0, len(import_traits)):
             khafile.write("project.addParameter('" + import_traits[i] + "');\n")
             khafile.write("""project.addParameter("--macro keep('""" + import_traits[i] + """')");\n""")
-
-        noembed = not is_publish and state.target == 'krom'
-        if noembed:
-            # Load shaders manually
-            assets.add_khafile_def('arm_noembed')
 
         noembed = False # TODO: always embed shaders for now, check compatibility with haxe compile server
 

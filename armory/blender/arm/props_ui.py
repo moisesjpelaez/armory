@@ -22,7 +22,6 @@ import arm.props_traits
 import arm.nodes_logic
 import arm.ui_icons as ui_icons
 import arm.utils
-import arm.utils_vs
 import arm.write_probes
 
 if arm.is_reload(__name__):
@@ -40,7 +39,6 @@ if arm.is_reload(__name__):
     arm.nodes_logic = arm.reload_module(arm.nodes_logic)
     ui_icons = arm.reload_module(ui_icons)
     arm.utils = arm.reload_module(arm.utils)
-    arm.utils_vs = arm.reload_module(arm.utils_vs)
     arm.write_probes = arm.reload_module(arm.write_probes)
 else:
     arm.enable_reload(__name__)
@@ -889,7 +887,7 @@ class ARM_PT_ArmoryExporterPanel(bpy.types.Panel):
         col.prop(wrd, 'arm_optimize_data')
         col.prop(wrd, 'arm_asset_compression')
         col.prop(wrd, 'arm_single_data_file')
-        col.prop(wrd, 'arm_snapshot')
+        col.prop(wrd, 'arm_pack_assets')
 
 class ExporterTargetSettingsMixin:
     """Mixin for common exporter setting subpanel functionality.
@@ -1054,49 +1052,18 @@ class ARM_PT_ArmoryExporterWindowsSettingsPanel(ExporterTargetSettingsMixin, bpy
     bl_label = "Windows Settings"
     arm_target = 'windows-hl'  # See ExporterTargetSettingsMixin
 
-    @classmethod
-    def poll(cls, context):
-        wrd = bpy.data.worlds['Arm']
-        if (len(wrd.arm_exporterlist) > 0) and (wrd.arm_exporterlist_index >= 0):
-            item = wrd.arm_exporterlist[wrd.arm_exporterlist_index]
-            return item.arm_project_target in ('windows-hl', 'windows')
-        return False
-
     def draw(self, context):
         layout = self.layout
         layout.use_property_split = True
         layout.use_property_decorate = False
         wrd = bpy.data.worlds['Arm']
 
-        is_windows = arm.utils.get_os_is_windows()
-
         col = layout.column()
-        col.prop(wrd, 'arm_project_win_list_vs')
-        row = col.row()
-        row.enabled = is_windows
-        row.prop(wrd, 'arm_project_win_build', text='After Publish')
-
-        layout = layout.column()
-        layout.enabled = is_windows
-
-        if is_windows and wrd.arm_project_win_build != 'nothing' and not arm.utils_vs.is_version_installed(wrd.arm_project_win_list_vs):
-            box = draw_error_box(
-                layout,
-                'The selected version of Visual Studio could not be found and'
-                ' may not be installed. The "After Publish" action may not work'
-                ' as intended.'
-            )
-            box.operator('arm.update_list_installed_vs', icon='FILE_REFRESH')
-
-        layout.separator()
-
-        col = layout.column()
-        col.enabled = wrd.arm_project_win_build.startswith('compile')
-        col.prop(wrd, 'arm_project_win_build_mode')
-        col.prop(wrd, 'arm_project_win_build_arch')
-        col.prop(wrd, 'arm_project_win_build_log')
-        col.prop(wrd, 'arm_project_win_build_cpu')
-        col.prop(wrd, 'arm_project_win_build_open')
+        col.enabled = arm.utils.get_os_is_windows()
+        col.prop(wrd, 'arm_project_win_build', text='After Publish')
+        sub = col.column()
+        sub.enabled = wrd.arm_project_win_build != 'nothing'
+        sub.prop(wrd, 'arm_project_win_build_mode')
 
 class ARM_PT_ArmoryProjectPanel(bpy.types.Panel):
     bl_label = "Armory Project"
@@ -1133,7 +1100,6 @@ class ARM_PT_ProjectFlagsPanel(bpy.types.Panel):
         col.prop(wrd, 'arm_assert_quit')
 
         col = layout.column(heading='Runtime', align=True)
-        col.prop(wrd, 'arm_live_patch')
         col.prop(wrd, 'arm_stream_scene')
         col.prop(wrd, 'arm_loadscreen')
         col.prop(wrd, 'arm_write_config')
@@ -1415,8 +1381,8 @@ class ArmoryOpenEditorButton(bpy.types.Operator):
         arm.utils.check_default_props()
 
         if not os.path.exists(arm.utils.get_fp() + "/khafile.js"):
-            print('Generating Krom project for IDE build configuration')
-            make.build('krom')
+            print('Generating project for IDE build configuration')
+            make.build(make.runtime_to_target())
 
         arm.utils.open_editor()
         return{'FINISHED'}
@@ -2728,22 +2694,6 @@ class ArmoryUpdateListAndroidEmulatorRunButton(bpy.types.Operator):
         return{'FINISHED'}
 
 
-class ArmoryUpdateListInstalledVSButton(bpy.types.Operator):
-    """Update the list of installed Visual Studio versions for the Windows platform"""
-    bl_idname = 'arm.update_list_installed_vs'
-    bl_label = '(Re-)Fetch Installed Visual Studio Versions'
-
-    def execute(self, context):
-        if not arm.utils.get_os_is_windows():
-            return {"CANCELLED"}
-
-        success = arm.utils_vs.fetch_installed_vs()
-        if not success:
-            self.report({"ERROR"}, "Could not fetch installed Visual Studio versions, check console for details.")
-            return {'CANCELLED'}
-
-        return {'FINISHED'}
-
 class ARM_PT_PhysicsProps(bpy.types.Panel):
     bl_label = "Armory Props"
     bl_space_type = "PROPERTIES"
@@ -2837,23 +2787,6 @@ def draw_conditional_prop(layout: bpy.types.UILayout, heading: str, data: bpy.ty
     sub.prop(data, prop_value, expand=True)
 
 
-def draw_error_box(layout: bpy.types.UILayout, text: str) -> bpy.types.UILayout:
-    """Draw an error box in the given UILayout and return it for
-    further optional modification. The text is wrapped automatically
-    according to the current region's width.
-    """
-    textwrap_width = max(0, int((bpy.context.region.width - 25) / 6))
-    lines = textwrap.wrap(text, width=textwrap_width, break_long_words=True)
-
-    box = layout.box()
-    col = box.column(align=True)
-    col.alert = True
-    for idx, line in enumerate(lines):
-        col.label(text=line, icon='ERROR' if idx == 0 else 'BLANK1')
-
-    return box
-
-
 def draw_multiline_with_icon(layout: bpy.types.UILayout, layout_width_px: int, icon: str, text: str) -> bpy.types.UILayout:
     """Draw a multiline string with an icon in the given UILayout
     and return it for further optional modification.
@@ -2936,7 +2869,6 @@ __REG_CLASSES = (
     ARM_OT_DiscardPopup,
     ArmoryUpdateListAndroidEmulatorButton,
     ArmoryUpdateListAndroidEmulatorRunButton,
-    ArmoryUpdateListInstalledVSButton,
     ARM_PT_PhysicsProps,
     ARM_PT_PhysicsDebugDrawingPanel,
     scene.TLM_PT_Settings,

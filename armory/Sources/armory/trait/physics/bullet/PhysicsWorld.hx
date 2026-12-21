@@ -410,7 +410,7 @@ class PhysicsWorld extends Trait {
 		#if js
 		rayCallback.set_m_collisionFilterGroup(group);
 		rayCallback.set_m_collisionFilterMask(mask);
-		#elseif (cpp || hl)
+		#elseif hl
 		rayCallback.m_collisionFilterGroup = group;
 		rayCallback.m_collisionFilterMask = mask;
 		#end
@@ -432,7 +432,7 @@ class PhysicsWorld extends Trait {
 			var character = charMap.get(id);
 			rb = (character == null) ? rbMap.get(id) : null;
 			hitInfo = new Hit(rb, hitPointWorld, hitNormalWorld, character);
-			#elseif (cpp || hl)
+			#elseif hl
 			var hit = rayCallback.m_hitPointWorld;
 			hitPointWorld.set(hit.x(), hit.y(), hit.z());
 			var norm = rayCallback.m_hitNormalWorld;
@@ -483,7 +483,7 @@ class PhysicsWorld extends Trait {
 		#if js
 		convexCallback.set_m_collisionFilterGroup(group);
 		convexCallback.set_m_collisionFilterMask(mask);
-		#elseif (cpp || hl)
+		#elseif hl
 		convexCallback.m_collisionFilterGroup = group;
 		convexCallback.m_collisionFilterMask = mask;
 		#end
@@ -502,7 +502,7 @@ class PhysicsWorld extends Trait {
 			var norm = convexCallback.get_m_hitNormalWorld();
 			convexHitNormalWorld.set(norm.x(), norm.y(), norm.z());
 			var hitFraction = convexCallback.get_m_closestHitFraction();
-			#elseif (cpp || hl)
+			#elseif hl
 			var hit = convexCallback.m_hitPointWorld;
 			convexHitPointWorld.set(hit.x(), hit.y(), hit.z());
 			var norm = convexCallback.m_hitNormalWorld;

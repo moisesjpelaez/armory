@@ -169,11 +169,8 @@ def get_random_color_rgb() -> list[float]:
 
 
 def is_livepatch_enabled():
-    """Returns whether live patch is enabled and can be used."""
-    wrd = bpy.data.worlds['Arm']
-    # If the game is published, the target is krom-[OS] and not krom,
-    # so there is no live patch when publishing
-    return wrd.arm_live_patch and state.target == 'krom'
+    """Live patch was removed, logic nodes still check it."""
+    return False
 
 
 def blend_name():
@@ -234,21 +231,6 @@ def get_os() -> str:
 
 def get_os_is_windows() -> bool:
     return get_os() == 'win'
-
-
-def get_os_is_windows_64() -> bool:
-    if platform.machine().endswith('64'):
-        return True
-    # Checks if Python (32 bit) is running on Windows (64 bit)
-    if 'PROCESSOR_ARCHITEW6432' in os.environ:
-        return True
-    if os.environ['PROCESSOR_ARCHITECTURE'].endswith('64'):
-        return True
-    if 'PROGRAMFILES(X86)' in os.environ:
-        if os.environ['PROGRAMW6432'] is not None:
-            return True
-    else:
-        return False
 
 
 def get_gapi():
@@ -427,19 +409,6 @@ def get_haxe_path():
 
 def get_khamake_path():
     return get_kha_path() + '/make'
-
-def krom_paths():
-    sdk_path = get_sdk_path()
-    if arm.utils.get_os() == 'win':
-        krom_location = sdk_path + '/Krom'
-        krom_path = krom_location + '/Krom.exe'
-    elif arm.utils.get_os() == 'mac':
-        krom_location = sdk_path + '/Krom/Krom.app/Contents/MacOS'
-        krom_path = krom_location + '/Krom'
-    else:
-        krom_location = sdk_path + '/Krom'
-        krom_path = krom_location + '/Krom'
-    return krom_location, krom_path
 
 def fetch_bundled_script_names():
     wrd = bpy.data.worlds['Arm']
@@ -929,7 +898,7 @@ def check_projectpath(self):
 def disp_enabled(target):
     rpdat = get_rp()
     if rpdat.arm_rp_displacement == 'Tessellation':
-        return target == 'krom' or target == 'native'
+        return False # TODO: tessellation on HashLink
     return rpdat.arm_rp_displacement != 'Off'
 
 def is_object_animation_enabled(bobject):
@@ -1082,8 +1051,6 @@ def def_strings_to_array(strdefs):
 def get_kha_target(target_name): # TODO: remove
     if target_name == 'macos-hl':
         return 'osx-hl'
-    elif target_name.startswith('krom'): # krom-windows
-        return 'krom'
     elif target_name == 'custom':
         return ''
     return target_name
@@ -1091,26 +1058,16 @@ def get_kha_target(target_name): # TODO: remove
 
 def target_to_gapi(arm_project_target: str) -> str:
     # TODO: align target names
-    if arm_project_target == 'krom':
-        return 'arm_gapi_' + arm.utils.get_os()
-    elif arm_project_target == 'krom-windows':
+    if arm_project_target == 'windows-hl':
         return 'arm_gapi_win'
-    elif arm_project_target in ('windows-hl', 'windows'):
-        return 'arm_gapi_win'
-    elif arm_project_target == 'krom-linux':
-        return 'arm_gapi_linux'
     elif arm_project_target == 'linux-hl':
         return 'arm_gapi_linux'
-    elif arm_project_target == 'krom-macos':
-        return 'arm_gapi_mac'
     elif arm_project_target == 'macos-hl':
         return 'arm_gapi_mac'
     elif arm_project_target == 'android-hl':
         return 'arm_gapi_android'
     elif arm_project_target == 'ios-hl':
         return 'arm_gapi_ios'
-    elif arm_project_target == 'node':
-        return 'arm_gapi_html5'
     else: # html5, custom
         return 'arm_gapi_' + arm_project_target
 

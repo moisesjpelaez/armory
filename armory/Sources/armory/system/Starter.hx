@@ -41,7 +41,7 @@ class Starter {
 			if (c.window_maximizable) windowFeatures |= FeatureMaximizable;
 			if (c.window_minimizable) windowFeatures |= FeatureMinimizable;
 
-			#if (kha_webgl && (!arm_legacy) && (!kha_node))
+			#if (kha_webgl && !arm_legacy)
 			try {
 			#end
 
@@ -57,9 +57,6 @@ class Starter {
 					#end
 					iron.Scene.setActive(scene, function(object: iron.object.Object) {
 						iron.RenderPath.setActive(getRenderPath());
-						#if arm_patch
-						iron.Scene.getRenderPath = getRenderPath;
-						#end
 						#if arm_draworder_index
 						iron.RenderPath.active.drawOrder = iron.RenderPath.DrawOrder.Index;
 						#end // else Distance
@@ -71,7 +68,7 @@ class Starter {
 				#end
 			});
 
-			#if (kha_webgl && (!arm_legacy) && (!kha_node))
+			#if (kha_webgl && !arm_legacy)
 			}
 			catch (e: Dynamic) {
 				if (!kha.SystemImpl.gl2) {
@@ -85,17 +82,7 @@ class Starter {
 		function loadLibAmmo(name: String) {
 			kha.Assets.loadBlobFromPath(name, function(b: kha.Blob) {
 				js.Syntax.code("(1,eval)({0})", b.toString());
-				#if kha_krom
-				js.Syntax.code("Ammo({print:function(s){iron.log(s);},instantiateWasm:function(imports,successCallback) {
-					var wasmbin = Krom.loadBlob('ammo.wasm.wasm');
-					var module = new WebAssembly.Module(wasmbin);
-					var inst = new WebAssembly.Instance(module,imports);
-					successCallback(inst);
-					return inst.exports;
-				}}).then(function(){ tasks--; start();})");
-				#else
 				js.Syntax.code("Ammo({print:function(s){iron.log(s);}}).then(function(){ tasks--; start();})");
-				#end
 			});
 		}
 		#end
@@ -104,17 +91,7 @@ class Starter {
 		function loadLib(name: String) {
 			kha.Assets.loadBlobFromPath(name, function(b: kha.Blob) {
 				js.Syntax.code("(1, eval)({0})", b.toString());
-				#if kha_krom
-				js.Syntax.code("Recast({print:function(s){iron.log(s);},instantiateWasm:function(imports,successCallback) {
-					var wasmbin = Krom.loadBlob('recast.wasm.wasm');
-					var module = new WebAssembly.Module(wasmbin);
-					var inst = new WebAssembly.Instance(module,imports);
-					successCallback(inst);
-					return inst.exports;
-				}}).then(function(){ tasks--; start();})");
-				#else
 				js.Syntax.code("Recast({print:function(s){iron.log(s);}}).then(function(){ tasks--; start();})");
-				#end
 			});
 		}
 		#end
@@ -123,20 +100,12 @@ class Starter {
 
 		#if (js && arm_bullet)
 		tasks++;
-		#if kha_krom
-		loadLibAmmo("ammo.wasm.js");
-		#else
 		loadLibAmmo("ammo.js");
-		#end
 		#end
 
 		#if (js && arm_navigation)
 		tasks++;
-		#if kha_krom
-		loadLib("recast.wasm.js");
-		#else
 		loadLib("recast.js");
-		#end
 		#end
 
 		#if (arm_config)

@@ -111,8 +111,6 @@ class PhysicsDrag extends Trait {
 
 				#if (js || hl)
 				pickConstraint.getFrameOffsetA().setOrigin(newPivotB);
-				#elseif cpp
-				pickConstraint.setFrameOffsetAOrigin(newPivotB);
 				#end
 			}
 		}

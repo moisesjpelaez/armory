@@ -212,7 +212,10 @@ class RasterLights {
 		below the scene's Light Threshold: 0.1 * sqrt(power * brightest colour channel / threshold).
 	**/
 	static function influenceRadius(raw: iron.data.SceneFormat.TLightData): Float {
-		if (raw.cutoff_distance != null) return raw.cutoff_distance;
+		if (raw.cutoff_distance != null) {
+			var cutoff: kha.FastFloat = raw.cutoff_distance; // HashLink can't cast a null f32 to Float
+			return cutoff;
+		}
 		var threshold = RasterSettings.current.light_threshold;
 		if (threshold <= 0) return 0.0;
 		var peak = Math.max(raw.color[0], Math.max(raw.color[1], raw.color[2]));

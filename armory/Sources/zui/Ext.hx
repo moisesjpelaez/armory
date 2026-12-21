@@ -24,31 +24,7 @@ class Ext {
 	public static function fileBrowser(ui: Zui, handle: Handle, foldersOnly = false): String {
 		var sep = "/";
 
-		#if kha_krom
-
-		var cmd = "ls ";
-		var systemId = kha.System.systemId;
-		if (systemId == "Windows") {
-			cmd = "dir /b ";
-			if (foldersOnly) cmd += "/ad ";
-			sep = "\\";
-			handle.text = StringTools.replace(handle.text, "\\\\", "\\");
-			handle.text = StringTools.replace(handle.text, "\r", "");
-		}
-		if (handle.text == "") initPath(handle, systemId);
-
-		var save = Krom.getFilesLocation() + sep + dataPath + "dir.txt";
-		if (handle.text != lastPath) Krom.sysCommand(cmd + '"' + handle.text + '"' + " > " + '"' + save + '"');
-		lastPath = handle.text;
-		var str = haxe.io.Bytes.ofData(Krom.loadBlob(save)).toString();
-		var files = str.split("\n");
-
-		#elseif kha_kore
-
-		if (handle.text == "") initPath(handle, kha.System.systemId);
-		var files = sys.FileSystem.isDirectory(handle.text) ? sys.FileSystem.readDirectory(handle.text) : [];
-
-		#elseif kha_webgl
+		#if kha_webgl
 
 		var files: Array<String> = [];
 

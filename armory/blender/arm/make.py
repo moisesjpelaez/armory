@@ -24,7 +24,6 @@ from arm.exporter import ArmoryExporter
 import arm.lib.make_datas
 import arm.lib.server
 import arm.linked_utils as linked_utils
-import arm.live_patch as live_patch
 import arm.log as log
 import arm.make_logic as make_logic
 import arm.make_renderpath as make_renderpath
@@ -33,7 +32,6 @@ import arm.make_world as make_world
 import arm.viewport.context as viewport_context
 import arm.viewport.raster.renderpath as raster_renderpath
 import arm.utils
-import arm.utils_vs
 import arm.write_data as write_data
 
 if arm.is_reload(__name__):
@@ -43,7 +41,6 @@ if arm.is_reload(__name__):
     from arm.exporter import ArmoryExporter
     arm.lib.make_datas = arm.reload_module(arm.lib.make_datas)
     arm.lib.server = arm.reload_module(arm.lib.server)
-    live_patch = arm.reload_module(live_patch)
     log = arm.reload_module(log)
     make_logic = arm.reload_module(make_logic)
     make_renderpath = arm.reload_module(make_renderpath)
@@ -52,7 +49,6 @@ if arm.is_reload(__name__):
     viewport_context = arm.reload_module(viewport_context)
     raster_renderpath = arm.reload_module(raster_renderpath)
     arm.utils = arm.reload_module(arm.utils)
-    arm.utils_vs = arm.reload_module(arm.utils_vs)
     write_data = arm.reload_module(write_data)
 else:
     arm.enable_reload(__name__)
@@ -584,6 +580,15 @@ def compile(assets_only=False):
         kha_target_name = arm.utils.get_kha_target(target_name)
         if kha_target_name != '':
             cmd.append(kha_target_name)
+        if state.is_play and kha_target_name.endswith('-hl'):
+            cmd.append('--jit')
+        # TODO: compile options for linux-hl and osx-hl publish
+        elif state.is_publish and kha_target_name == 'windows-hl' and wrd.arm_project_win_build != 'nothing':
+            cmd.append('--compile')
+            if wrd.arm_project_win_build_mode == 'Debug':
+                cmd.append('--debug')
+        if state.is_publish and wrd.arm_pack_assets:
+            cmd.append('--pak')
         ffmpeg_path = arm.utils.get_ffmpeg_path()
         if ffmpeg_path not in (None, ''):
             cmd.append('--ffmpeg')
@@ -592,10 +597,6 @@ def compile(assets_only=False):
         state.export_gapi = arm.utils.get_gapi()
         cmd.append('-g')
         cmd.append(state.export_gapi)
-        # Windows - Set Visual Studio Version
-        if state.target.startswith('windows'):
-            cmd.append('--visualstudio')
-            cmd.append(arm.utils_vs.version_to_khamake_id[wrd.arm_project_win_list_vs])
 
         if arm.utils.get_legacy_shaders() or 'ios' in state.target:
             if 'html5' in state.target or 'ios' in state.target:
@@ -630,9 +631,9 @@ def compile(assets_only=False):
         compilation_server = False
 
         cmd.append('--to')
-        if (kha_target_name == 'krom' and not state.is_publish) or (kha_target_name == 'html5' and not state.is_publish):
+        if state.is_play or (kha_target_name == 'html5' and not state.is_publish):
             cmd.append(arm.utils.build_dir() + '/debug')
-            # Start compilation server (Krom and browser debug builds): Haxe then
+            # Start compilation server (Play and browser debug builds): Haxe then
             # reuses its work between builds instead of compiling everything again
             if arm.utils.get_compilation_server() and not assets_only:
                 compilation_server = True
@@ -756,7 +757,6 @@ def play_done():
     state.proc_play = None
     state.redraw_ui = True
     log.clear()
-    live_patch.stop()
 
 def assets_done():
     if state.proc_build == None:
@@ -780,10 +780,6 @@ def compilation_server_done():
         return
     result = state.proc_build.poll()
     if result == 0:
-        if os.path.exists('krom/krom.js.temp'):
-            os.chmod('krom/krom.js', stat.S_IWRITE)
-            os.remove('krom/krom.js')
-            os.rename('krom/krom.js.temp', 'krom/krom.js')
         build_done()
     else:
         state.proc_build = None
@@ -811,13 +807,13 @@ def build_done():
 
 def runtime_to_target():
     wrd = bpy.data.worlds['Arm']
-    if wrd.arm_runtime == 'Krom':
-        return 'krom'
+    if wrd.arm_runtime == 'HashLink':
+        return {'win': 'windows-hl', 'linux': 'linux-hl', 'mac': 'macos-hl'}[arm.utils.get_os()]
     return 'html5'
 
 def get_khajs_path(target):
-    if target == 'krom':
-        return arm.utils.build_dir() + '/debug/krom/krom.js'
+    if target.endswith('-hl'):
+        return arm.utils.build_dir() + '/debug/' + arm.utils.get_kha_target(target) + '/hlboot.dat'
     return arm.utils.build_dir() + '/debug/html5/kha.js'
 
 def play():
@@ -856,25 +852,6 @@ def play():
             arm.utils.fetch_trait_props()
 
     compile(assets_only=(not wrd.arm_recompile))
-
-def make_snapshot(files_path: str, krom_exe: str):
-    """Packs krom.js and data/ into data.bin. The originals are only removed once data.bin is written,
-    so a failed snapshot still leaves a working build."""
-    data_bin = os.path.join(files_path, 'data.bin')
-    if os.path.exists(data_bin):
-        os.remove(data_bin)
-
-    proc = subprocess.run([os.path.join(files_path, krom_exe), files_path, '--snapshot'],
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
-    if proc.returncode != 0 or not os.path.isfile(data_bin):
-        log.error(f'Snapshot failed (exit code {proc.returncode}), the build keeps krom.js and data/ instead of data.bin')
-        if proc.stdout:
-            print(proc.stdout)
-        return
-
-    shutil.rmtree(os.path.join(files_path, 'data'))
-    os.remove(os.path.join(files_path, 'krom.js'))
-    log.info(f'Snapshot: data.bin ({os.path.getsize(data_bin) / (1024 * 1024):.1f} MB)')
 
 def build_success():
     log.clear()
@@ -924,39 +901,10 @@ def build_success():
                     webbrowser.open(url)
                     return
                 cmd = [browsername, url]
-        elif wrd.arm_runtime == 'Krom':
-            if wrd.arm_live_patch:
-                live_patch.start()
-                open(arm.utils.get_fp_build() + '/debug/krom/krom.patch', 'w', encoding='utf-8').close()
-            krom_location, krom_path = arm.utils.krom_paths()
-            path = arm.utils.get_fp_build() + '/debug/krom'
-            path_resources = path + '-resources'
-            pid = os.getpid()
-            os.chdir(krom_location)
-            envvar = 'ARMORY_PLAY_KROM'
-            if envvar in os.environ:
-                envcmd = os.environ[envvar]
-                if len(envcmd) == 0:
-                    log.warn(f"Your {envvar} environment variable is set to an empty string")
-                else:
-                    tplstr = Template(envcmd).safe_substitute({
-                        'pid': pid,
-                        'audio': wrd.arm_audio != 'Disabled',
-                        'location': krom_location,
-                        'krom_path': krom_path,
-                        'path': path,
-                        'resources': path_resources,
-                        'width': width,
-                        'height': height
-                    })
-                    cmd = re.split(' +', tplstr)
-            if len(cmd) == 0:
-                cmd = [krom_path, path, path_resources]
-                if arm.utils.get_os() == 'win':
-                    cmd.append('--consolepid')
-                    cmd.append(str(pid))
-                if wrd.arm_audio == 'Disabled':
-                    cmd.append('--nosound')
+        elif wrd.arm_runtime == 'HashLink':
+            path = arm.utils.get_fp_build() + '/debug/' + arm.utils.get_kha_target(state.target)
+            os.chdir(path)
+            cmd = [path + '/' + arm.utils.safesrc(wrd.arm_project_name) + ('.exe' if arm.utils.get_os() == 'win' else '')]
         try:
             state.proc_play = run_proc(cmd, play_done)
         except Exception:
@@ -970,50 +918,13 @@ def build_success():
         target_name = arm.utils.get_kha_target(state.target)
         files_path = os.path.join(arm.utils.get_fp_build(), target_name)
 
-        if target_name in ('html5', 'krom') and wrd.arm_minify_js:
+        if target_name == 'html5' and wrd.arm_minify_js:
             # Minify JS
             minifier_path = sdk_path + '/lib/armory_tools/uglifyjs/bin/uglifyjs'
-            if target_name == 'html5':
-                jsfile = files_path + '/kha.js'
-            else:
-                jsfile = files_path + '/krom.js'
+            jsfile = files_path + '/kha.js'
             args = [arm.utils.get_node_path(), minifier_path, jsfile, '-o', jsfile]
             proc = subprocess.Popen(args)
             proc.wait()
-
-        if target_name == 'krom':
-            # Copy Krom binaries
-            if state.target == 'krom-windows':
-                gapi = state.export_gapi
-                ext = '' if gapi == 'direct3d11' else '_' + gapi
-                krom_location = sdk_path + '/Krom/Krom' + ext + '.exe'
-                shutil.copy(krom_location, files_path + '/Krom.exe')
-                krom_exe = arm.utils.safestr(wrd.arm_project_name) + '.exe'
-                os.rename(files_path + '/Krom.exe', files_path + '/' + krom_exe)
-                if wrd.arm_snapshot:
-                    make_snapshot(files_path, krom_exe)
-            elif state.target == 'krom-linux':
-                krom_location = sdk_path + '/Krom/Krom'
-                shutil.copy(krom_location, files_path)
-                krom_exe = arm.utils.safestr(wrd.arm_project_name)
-                os.rename(files_path + '/Krom', files_path + '/' + krom_exe)
-                krom_exe = './' + krom_exe
-            else:
-                krom_location = sdk_path + '/Krom/Krom.app'
-                shutil.copytree(krom_location, files_path + '/Krom.app')
-                game_files = os.listdir(files_path)
-                for f in game_files:
-                    f = files_path + '/' + f
-                    if os.path.isfile(f):
-                        shutil.move(f, files_path + '/Krom.app/Contents/MacOS')
-                krom_exe = arm.utils.safestr(wrd.arm_project_name) + '.app'
-                os.rename(files_path + '/Krom.app', files_path + '/' + krom_exe)
-
-            # Rename
-            ext = state.target.split('-')[-1] # krom-windows
-            new_files_path = files_path + '-' + ext
-            os.rename(files_path, new_files_path)
-            files_path = new_files_path
 
         if target_name == 'html5':
             project_path = files_path
@@ -1022,16 +933,16 @@ def build_success():
             project_path = files_path + '-build'
             print('Exported XCode project to ' + project_path)
         elif target_name.startswith('windows'):
-            project_path = files_path + '-build'
-            vs_info = arm.utils_vs.get_supported_version(wrd.arm_project_win_list_vs)
-            print(f'Exported {vs_info["name"]} project to {project_path}')
+            if wrd.arm_project_win_build == 'nothing':
+                project_path = files_path + '-build'
+                print('Exported C sources to ' + project_path)
+            else:
+                project_path = files_path
+                print('Compiled Windows application to ' + project_path)
         elif target_name.startswith('android'):
-            project_name = arm.utils.safesrc(wrd.arm_project_name + '-' + wrd.arm_project_version)
+            project_name = arm.utils.safesrc(wrd.arm_project_name)
             project_path = os.path.join(files_path + '-build', project_name)
             print('Exported Android Studio project to ' + project_path)
-        elif target_name.startswith('krom'):
-            project_path = files_path
-            print('Exported Krom package to ' + project_path)
         else:
             project_path = files_path + '-build'
             print('Exported makefiles to ' + project_path)
@@ -1084,25 +995,10 @@ def build_success():
                     webbrowser.open(link_html5_app)
 
         # Windows After Publish
-        if target_name.startswith('windows') and wrd.arm_project_win_build != 'nothing' and arm.utils.get_os_is_windows():
-            project_name = arm.utils.safesrc(wrd.arm_project_name + '-' + wrd.arm_project_version)
-
-            # Open in Visual Studio
-            if wrd.arm_project_win_build == 'open':
-                print('\nOpening in Visual Studio: ' + arm.utils_vs.get_sln_path())
-                _ = arm.utils_vs.open_project_in_vs(wrd.arm_project_win_list_vs)
-
-            # Compile
-            elif wrd.arm_project_win_build.startswith('compile'):
-                if wrd.arm_project_win_build == 'compile':
-                    print('\nCompiling project ' + arm.utils_vs.get_vcxproj_path())
-                elif wrd.arm_project_win_build == 'compile_and_run':
-                    print('\nCompiling and running project ' + arm.utils_vs.get_vcxproj_path())
-
-                success = arm.utils_vs.enable_vsvars_env(wrd.arm_project_win_list_vs, done_vs_vars)
-                if not success:
-                    state.redraw_ui = True
-                    log.error('Compile failed, check console')
+        if target_name.startswith('windows') and wrd.arm_project_win_build == 'compile_and_run':
+            exe = os.path.join(files_path, arm.utils.safesrc(wrd.arm_project_name) + '.exe')
+            print('Running ' + exe)
+            subprocess.Popen([exe], cwd=files_path)
 
 
 def done_gradlew_build():
@@ -1114,7 +1010,7 @@ def done_gradlew_build():
 
         wrd = bpy.data.worlds['Arm']
         path_apk = os.path.join(arm.utils.get_fp_build(), arm.utils.get_kha_target(state.target))
-        project_name = arm.utils.safesrc(wrd.arm_project_name +'-'+ wrd.arm_project_version)
+        project_name = arm.utils.safesrc(wrd.arm_project_name)
         path_apk = os.path.join(path_apk + '-build', project_name, 'app', 'build', 'outputs', 'apk', 'debug')
 
         print("\nBuild APK to " + path_apk)
@@ -1160,63 +1056,6 @@ def run_android_emulators(avd_name):
     else:
         print('Update List Emulators Warning: File "'+ path_file +'" not found. Check that the variable ANDROID_SDK_ROOT is correct in environment variables or in "Android SDK Path" setting: \n- If you specify an environment variable ANDROID_SDK_ROOT, then you need to restart Blender;\n- If you specify the setting "Android SDK Path", then repeat operation "Publish"')
 
-
-def done_vs_vars():
-    if state.proc_publish_build is None:
-        return
-
-    result = state.proc_publish_build.poll()
-    if result == 0:
-        state.proc_publish_build = None
-
-        wrd = bpy.data.worlds['Arm']
-        success = arm.utils_vs.compile_in_vs(wrd.arm_project_win_list_vs, done_vs_build)
-        if not success:
-            state.proc_publish_build = None
-            state.redraw_ui = True
-            log.error('Compile failed, check console')
-    else:
-        state.proc_publish_build = None
-        state.redraw_ui = True
-        log.error('Compile failed, check console')
-
-
-def done_vs_build():
-    if state.proc_publish_build is None:
-        return
-
-    result = state.proc_publish_build.poll()
-    if result == 0:
-        state.proc_publish_build = None
-
-        wrd = bpy.data.worlds['Arm']
-        project_path = os.path.join(arm.utils.get_fp_build(), arm.utils.get_kha_target(state.target)) + '-build'
-        if wrd.arm_project_win_build_arch == 'x64':
-            path = os.path.join(project_path, 'x64', wrd.arm_project_win_build_mode)
-        else:
-            path = os.path.join(project_path, wrd.arm_project_win_build_mode)
-        print('\nCompilation completed in ' + path)
-        # Run
-        if wrd.arm_project_win_build == 'compile_and_run':
-            # Copying the executable file
-            res_path = os.path.join(arm.utils.get_fp_build(), arm.utils.get_kha_target(state.target))
-            file_name = arm.utils.safesrc(wrd.arm_project_name +'-'+ wrd.arm_project_version) + '.exe'
-            print('\nCopy the executable file from ' + path + ' to ' + res_path)
-            shutil.copyfile(os.path.join(path, file_name), os.path.join(res_path, file_name))
-            path = res_path
-            # Run project
-            cmd = os.path.join('"' + res_path, file_name + '"')
-            print('Run the executable file to ' + cmd)
-            os.chdir(res_path) # set work folder
-            subprocess.Popen(cmd, shell=True)
-        # Open Build Directory
-        if wrd.arm_project_win_build_open:
-            arm.utils.open_folder(path)
-        state.redraw_ui = True
-    else:
-        state.proc_publish_build = None
-        state.redraw_ui = True
-        log.error('Compile failed, check console')
 
 def clean():
     os.chdir(arm.utils.get_fp())

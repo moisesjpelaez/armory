@@ -515,7 +515,6 @@ def apply_unix_permissions(sdk):
     if get_os() == 'linux':
         paths=[
             os.path.join(sdk, "lib/armory_tools/cmft/cmft-linux64"),
-            os.path.join(sdk, "Krom/Krom"),
             # NodeJS
             os.path.join(sdk, "nodejs/node-linux64"),
             # Kha tools x64
@@ -534,7 +533,6 @@ def apply_unix_permissions(sdk):
         paths=[
             os.path.join(sdk, "lib/armory_tools/cmft/cmft-osx"),
             os.path.join(sdk, "nodejs/node-osx"),
-            os.path.join(sdk, "Krom/Krom.app/Contents/MacOS/Krom"),
             # Kha tools
             os.path.join(sdk, "Kha/Tools/macos_x64/haxe"),
             os.path.join(sdk, "Kha/Tools/macos_x64/lame"),

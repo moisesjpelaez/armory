@@ -10,12 +10,10 @@ from bpy.props import *
 
 import arm.assets as assets
 import arm.utils
-import arm.utils_vs
 
 if arm.is_reload(__name__):
     assets = arm.reload_module(assets)
     arm.utils = arm.reload_module(arm.utils)
-    arm.utils_vs = arm.reload_module(arm.utils_vs)
 else:
     arm.enable_reload(__name__)
 
@@ -72,55 +70,41 @@ class ArmExporterListItem(bpy.types.PropertyGroup):
             type=bpy.types.Scene)
 
     arm_project_target: EnumProperty(
-        items = [('html5', 'HTML5 (JS)', 'html5'),
-                 ('windows-hl', 'Windows (C)', 'windows-hl'),
-                 ('windows', 'Windows (C++)', 'windows'),
-                 ('krom-windows', 'Windows (Krom)', 'krom-windows'),
-                 ('macos-hl', 'macOS (C)', 'macos-hl'),
-                 ('krom-macos', 'macOS (Krom)', 'krom-macos'),
-                 ('linux-hl', 'Linux (C)', 'linux-hl'),
-                 ('krom-linux', 'Linux (Krom)', 'krom-linux'),
-                 ('ios-hl', 'iOS (C)', 'ios-hl'),
-                 ('android-hl', 'Android (C)', 'android-hl'),
-                 ('node', 'Node (JS)', 'node'),
-                 ('custom', 'Custom', 'custom'),],
+        items = [('html5', 'HTML5 (JS)', 'html5', 0),
+                 ('windows-hl', 'Windows (C)', 'windows-hl', 1),
+                 ('macos-hl', 'macOS (C)', 'macos-hl', 3),
+                 ('linux-hl', 'Linux (C)', 'linux-hl', 5),
+                 ('ios-hl', 'iOS (C)', 'ios-hl', 7),
+                 ('android-hl', 'Android (C)', 'android-hl', 8),
+                 ('custom', 'Custom', 'custom', 9)],
         name="Target", default='html5', description='Build platform')
 
     arm_project_khamake: StringProperty(name="Khamake", description="Specify arguments for the 'node Kha/make' call")
 
     arm_gapi_custom: EnumProperty(
-        items = [('opengl', 'OpenGL', 'opengl'),
-                 ('vulkan', 'Vulkan', 'vulkan'),
-                 ('direct3d11', 'Direct3D11', 'direct3d11'),
-                 ('direct3d12', 'Direct3D12', 'direct3d12'),
-                 ('metal', 'Metal', 'metal')],
+        items = [('opengl', 'OpenGL', 'opengl', 0),
+                 ('direct3d11', 'Direct3D11', 'direct3d11', 2)],
         name="Graphics API", default='opengl', description='Based on currently selected target', update=update_gapi_custom)
     arm_gapi_win: EnumProperty(
-        items = [('direct3d11', 'Auto', 'direct3d11'),
-                 ('opengl', 'OpenGL', 'opengl'),
-                 ('vulkan', 'Vulkan', 'vulkan'),
-                 ('direct3d11', 'Direct3D11', 'direct3d11'),
-                 ('direct3d12', 'Direct3D12', 'direct3d12')],
+        items = [('direct3d11', 'Auto', 'direct3d11', 0),
+                 ('opengl', 'OpenGL', 'opengl', 1),
+                 ('direct3d11', 'Direct3D11', 'direct3d11', 3)],
         name="Graphics API", default='direct3d11', description='Based on currently selected target', update=update_gapi_win)
     arm_gapi_linux: EnumProperty(
         items = [('opengl', 'Auto', 'opengl'),
-                 ('opengl', 'OpenGL', 'opengl'),
-                 ('vulkan', 'Vulkan', 'vulkan')],
+                 ('opengl', 'OpenGL', 'opengl')],
         name="Graphics API", default='opengl', description='Based on currently selected target', update=update_gapi_linux)
     arm_gapi_android: EnumProperty(
         items = [('opengl', 'Auto', 'opengl'),
-                 ('opengl', 'OpenGL', 'opengl'),
-                 ('vulkan', 'Vulkan', 'vulkan')],
+                 ('opengl', 'OpenGL', 'opengl')],
         name="Graphics API", default='opengl', description='Based on currently selected target', update=update_gapi_android)
     arm_gapi_mac: EnumProperty(
         items = [('opengl', 'Auto', 'opengl'),
-                 ('opengl', 'OpenGL', 'opengl'),
-                 ('metal', 'Metal', 'metal')],
+                 ('opengl', 'OpenGL', 'opengl')],
         name="Graphics API", default='opengl', description='Based on currently selected target', update=update_gapi_mac)
     arm_gapi_ios: EnumProperty(
         items = [('opengl', 'Auto', 'opengl'),
-                 ('opengl', 'OpenGL', 'opengl'),
-                 ('metal', 'Metal', 'metal')],
+                 ('opengl', 'OpenGL', 'opengl')],
         name="Graphics API", default='opengl', description='Based on currently selected target', update=update_gapi_ios)
     arm_gapi_html5: EnumProperty(
         items = [('webgl', 'Auto', 'webgl'),
@@ -362,8 +346,6 @@ class ArmExporterSpecialsMenu(bpy.types.Menu):
         layout = self.layout
         layout.operator("arm.exporter_open_folder")
         layout.operator("arm.exporter_gpuprofile")
-        if arm.utils.get_os_is_windows():
-            layout.operator("arm.exporter_open_vs")
 
 
 class ArmoryExporterOpenFolderButton(bpy.types.Operator):
@@ -393,55 +375,18 @@ class ArmExporterGpuProfileButton(bpy.types.Operator):
             return {'CANCELLED'}
         pbin = ''
         base = arm.utils.get_fp_build()
-        ext1 =  '/krom-windows/' + arm.utils.safestr(bpy.data.worlds['Arm'].arm_project_name) + '.exe'
-        ext2 =  '/krom-linux/' + arm.utils.safestr(bpy.data.worlds['Arm'].arm_project_name)
+        wrd = bpy.data.worlds['Arm']
+        name = arm.utils.safesrc(wrd.arm_project_name)
+        ext1 = '/windows-hl/' + name + '.exe'
+        ext2 = '/linux-hl/' + name
         if os.path.exists(base + ext1):
             pbin = base + ext1
         elif os.path.exists(base + ext2):
             pbin = base + ext2
         if pbin == '':
-            self.report({'ERROR'}, 'Publish project using Krom target first')
+            self.report({'ERROR'}, 'Publish project using a HashLink target first')
             return {'CANCELLED'}
         subprocess.Popen([p, pbin])
-        return{'FINISHED'}
-
-
-class ARM_OT_ExporterOpenVS(bpy.types.Operator):
-    """Open the generated project in Visual Studio, if installed"""
-    bl_idname = 'arm.exporter_open_vs'
-    bl_label = 'Open in Visual Studio'
-
-    @classmethod
-    def poll(cls, context):
-        if not arm.utils.get_os_is_windows():
-            cls.poll_message_set('This operator is only supported on Windows')
-            return False
-
-        wrd = bpy.data.worlds['Arm']
-        if len(wrd.arm_exporterlist) == 0:
-            cls.poll_message_set('No export configuration exists')
-            return False
-
-        if wrd.arm_exporterlist[wrd.arm_exporterlist_index].arm_project_target not in ('windows-hl', 'windows'):
-            cls.poll_message_set('This operator only works with the Windows (C) and Windows (C++) targets')
-            return False
-
-        return True
-
-    def execute(self, context):
-        version_major, version_min_full, err = arm.utils_vs.fetch_project_version()
-        if err is not None:
-            if err == 'err_file_not_found':
-                self.report({'ERROR'}, 'Publish project using a Windows (C/C++) target first')
-            elif err.startswith('err_invalid_version'):
-                self.report({'ERROR'}, 'Could not parse Visual Studio version, check console for details')
-            return {'CANCELLED'}
-
-        success = arm.utils_vs.open_project_in_vs(version_major, version_min_full)
-        if not success:
-            self.report({'ERROR'}, 'Could not open the project in Visual Studio, check console for details')
-            return {'CANCELLED'}
-
         return{'FINISHED'}
 
 
@@ -461,8 +406,7 @@ __REG_CLASSES = (
     ArmExporter_AndroidAbiListDeleteItem,
     ArmExporterSpecialsMenu,
     ArmExporterGpuProfileButton,
-    ArmoryExporterOpenFolderButton,
-    ARM_OT_ExporterOpenVS
+    ArmoryExporterOpenFolderButton
 )
 __reg_classes, __unreg_classes = bpy.utils.register_classes_factory(__REG_CLASSES)
 
