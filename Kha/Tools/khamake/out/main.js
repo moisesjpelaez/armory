@@ -13,16 +13,9 @@ const AssetConverter_1 = require("./AssetConverter");
 const HaxeCompiler_1 = require("./HaxeCompiler");
 const ShaderCompiler_1 = require("./ShaderCompiler");
 const DebugHtml5Exporter_1 = require("./Exporters/DebugHtml5Exporter");
-const EmptyExporter_1 = require("./Exporters/EmptyExporter");
-const FlashExporter_1 = require("./Exporters/FlashExporter");
 const Html5Exporter_1 = require("./Exporters/Html5Exporter");
-const Html5WorkerExporter_1 = require("./Exporters/Html5WorkerExporter");
-const JavaExporter_1 = require("./Exporters/JavaExporter");
 const KoreHLExporter_1 = require("./Exporters/KoreHLExporter");
 const KromExporter_1 = require("./Exporters/KromExporter");
-const NodeExporter_1 = require("./Exporters/NodeExporter");
-const PlayStationMobileExporter_1 = require("./Exporters/PlayStationMobileExporter");
-const WpfExporter_1 = require("./Exporters/WpfExporter");
 const HaxeProject_1 = require("./HaxeProject");
 const Icon = require("./Icon");
 let lastAssetConverter;
@@ -188,20 +181,16 @@ async function exportProjectFiles(name, resourceDir, options, exporter, korehl, 
 }
 function checkKorePlatform(platform) {
     return platform === 'windows'
-        || platform === 'windowsapp'
         || platform === 'ios'
         || platform === 'osx'
         || platform === 'android'
         || platform === 'linux'
-        || platform === 'emscripten'
-        || platform === 'pi'
         || platform === 'tvos'
         || platform === 'ps4'
         || platform === 'xboxone'
         || platform === 'switch'
         || platform === 'xboxseries'
-        || platform === 'ps5'
-        || platform === 'freebsd';
+        || platform === 'ps5';
 }
 function koreplatform(platform) {
     if (platform.endsWith('-hl'))
@@ -242,32 +231,11 @@ async function exportKhaProject(options) {
         case Platform_1.Platform.Krom:
             exporter = new KromExporter_1.KromExporter(options);
             break;
-        case Platform_1.Platform.Flash:
-            exporter = new FlashExporter_1.FlashExporter(options);
-            break;
         case Platform_1.Platform.HTML5:
             exporter = new Html5Exporter_1.Html5Exporter(options);
             break;
-        case Platform_1.Platform.HTML5Worker:
-            exporter = new Html5WorkerExporter_1.Html5WorkerExporter(options);
-            break;
         case Platform_1.Platform.DebugHTML5:
             exporter = new DebugHtml5Exporter_1.DebugHtml5Exporter(options);
-            break;
-        case Platform_1.Platform.WPF:
-            exporter = new WpfExporter_1.WpfExporter(options);
-            break;
-        case Platform_1.Platform.Java:
-            exporter = new JavaExporter_1.JavaExporter(options);
-            break;
-        case Platform_1.Platform.PlayStationMobile:
-            exporter = new PlayStationMobileExporter_1.PlayStationMobileExporter(options);
-            break;
-        case Platform_1.Platform.Node:
-            exporter = new NodeExporter_1.NodeExporter(options);
-            break;
-        case Platform_1.Platform.Empty:
-            exporter = new EmptyExporter_1.EmptyExporter(options);
             break;
         default:
             korehl = true;
@@ -299,9 +267,7 @@ async function exportKhaProject(options) {
     }
     exporter.parameters = exporter.parameters.concat(project.parameters);
     project.scriptdir = options.kha;
-    if (baseTarget !== Platform_1.Platform.Java && baseTarget !== Platform_1.Platform.WPF) {
-        project.addShaders('Sources/Shaders/**', {});
-    }
+    project.addShaders('Sources/Shaders/**', {});
     for (let callback of ProjectFile_1.Callbacks.preAssetConversion) {
         callback();
     }
@@ -389,9 +355,7 @@ async function exportKhaProject(options) {
         let shaderCompiler = new ShaderCompiler_1.ShaderCompiler(exporter, baseTarget, options.krafix, shaderDir, temp, buildDir, options, project.shaderMatchers);
         lastShaderCompiler = shaderCompiler;
         try {
-            if (baseTarget !== Platform_1.Platform.Java && baseTarget !== Platform_1.Platform.WPF) {
-                exportedShaders = await shaderCompiler.run(options.watch, recompileAllShaders);
-            }
+            exportedShaders = await shaderCompiler.run(options.watch, recompileAllShaders);
         }
         catch (err) {
             return Promise.reject(err);
@@ -652,18 +616,6 @@ async function run(options, loglog) {
     if (!options.theora && options.ffmpeg) {
         options.theora = options.ffmpeg + ' -nostdin -i {in} {out}';
     }
-    if (options.target === 'emscripten') {
-        log.info('\nPlease note that the html5 target\n'
-            + 'is usually a better choice.\n'
-            + 'In particular the html5 target usually runs faster\n'
-            + 'than the emscripten target. That is because\n'
-            + 'Haxe and JavaScript are similar in many ways and\n'
-            + 'therefore the html5 target can make direct use of\n'
-            + 'all of the optimizations in modern JavaScript\n'
-            + 'runtimes. The emscripten target on the other hand\n'
-            + 'has to provide its own garbage collector and many\n'
-            + 'other performance critical pieces of infrastructure.\n');
-    }
     let name = '';
     try {
         name = await exportProject(options);
@@ -677,7 +629,7 @@ async function run(options, loglog) {
     for (let callback of ProjectFile_1.Callbacks.postBuild) {
         callback();
     }
-    if ((options.target === Platform_1.Platform.Linux || options.target === Platform_1.Platform.FreeBSD) && options.run) {
+    if (options.target === Platform_1.Platform.Linux && options.run) {
         await runProject(options, name);
     }
     return name;

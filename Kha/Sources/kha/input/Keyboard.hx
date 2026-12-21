@@ -88,9 +88,6 @@ class Keyboard extends Controller {
 
 	@input
 	function sendDownEvent(code: KeyCode): Void {
-		#if sys_server
-		// js.Node.console.log(kha.Scheduler.time() + " Down: " + key + " from " + kha.network.Session.the().me.id);
-		#end
 		for (listener in downListeners) {
 			listener(code);
 		}
@@ -98,9 +95,6 @@ class Keyboard extends Controller {
 
 	@input
 	function sendUpEvent(code: KeyCode): Void {
-		#if sys_server
-		// js.Node.console.log(kha.Scheduler.time() + " Up: " + key + " from " + kha.network.Session.the().me.id);
-		#end
 		for (listener in upListeners) {
 			listener(code);
 		}

@@ -11,8 +11,6 @@ package kha;
  */
 #if hl
 typedef FastFloat = hl.F32;
-#elseif java
-typedef FastFloat = Single;
 #else
 typedef FastFloat = Float;
 #end

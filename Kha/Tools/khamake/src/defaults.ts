@@ -3,13 +3,9 @@ import {Platform} from './Platform';
 
 export function graphicsApi(platform: string): string {
 	switch (platform) {
-	case Platform.Empty:
-	case Platform.Node:
 	case Platform.Android:
 	case Platform.HTML5:
 	case Platform.DebugHTML5:
-	case Platform.HTML5Worker:
-	case Platform.Pi:
 	case Platform.Linux:
 		return GraphicsApi.OpenGL;
 	case Platform.tvOS:
@@ -17,7 +13,6 @@ export function graphicsApi(platform: string): string {
 	case Platform.OSX:
 		return GraphicsApi.Metal;
 	case Platform.Windows:
-	case Platform.WindowsApp:
 		return GraphicsApi.Direct3D11;
 	case Platform.Krom:
 		if (process.platform === 'win32') {
@@ -29,8 +24,6 @@ export function graphicsApi(platform: string): string {
 		else {
 			return GraphicsApi.OpenGL;
 		}
-	case Platform.FreeBSD:
-		return GraphicsApi.OpenGL;
 	default:
 		return platform;
 	}

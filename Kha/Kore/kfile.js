@@ -27,8 +27,6 @@ addKincDefine('A1');
 const a2 = true;
 addKincDefine('A2');
 
-let a3 = false;
-
 // Setting lz4x to false adds a BSD 2-Clause licensed component,
 // which is a little more restrictive than Kinc's zlib license.
 const lz4x = true;
@@ -77,12 +75,7 @@ if (platform === Platform.Windows) {
 
 	project.addLib('wbemuuid');
 
-	if (graphics === GraphicsApi.OpenGL1) {
-		addBackend('Graphics3/OpenGL1');
-		addKincDefine('OPENGL1');
-		project.addDefine('GLEW_STATIC');
-	}
-	else if (graphics === GraphicsApi.OpenGL) {
+	if (graphics === GraphicsApi.OpenGL) {
 		g4 = true;
 		addBackend('Graphics4/OpenGL');
 		addKincDefine('OPENGL');
@@ -122,13 +115,6 @@ if (platform === Platform.Windows) {
 		}
 		project.addIncludeDir(path.join(process.env.VULKAN_SDK, 'Include'));
 	}
-	else if (graphics === GraphicsApi.Direct3D9) {
-		g4 = true;
-		addBackend('Graphics4/Direct3D9');
-		addKincDefine('DIRECT3D');
-		addKincDefine('DIRECT3D9');
-		project.addLib('d3d9');
-	}
 	else {
 		throw new Error('Graphics API ' + graphics + ' is not available for Windows.');
 	}
@@ -143,28 +129,7 @@ if (platform === Platform.Windows) {
 		throw new Error('Audio API ' + audio + ' is not available for Windows.');
 	}
 
-	if (vr === VrApi.Oculus) {
-		addKincDefine('VR');
-		addKincDefine('OCULUS');
-		project.addLibFor('x64', 'Backends/System/Windows/Libraries/OculusSDK/LibOVR/Lib/Windows/x64/Release/VS2017/LibOVR');
-		project.addLibFor('Win32', 'Backends/System/Windows/Libraries/OculusSDK/LibOVR/Lib/Windows/Win32/Release/VS2017/LibOVR');
-		project.addFile('Backends/System/Windows/Libraries/OculusSDK/LibOVRKernel/Src/GL/**');
-		project.addIncludeDir('Backends/System/Windows/Libraries/OculusSDK/LibOVR/Include/');
-		project.addIncludeDir('Backends/System/Windows/Libraries/OculusSDK/LibOVRKernel/Src/');
-	}
-	else if (vr === VrApi.SteamVR) {
-		addKincDefine('VR');
-		addKincDefine('STEAMVR');
-		project.addDefine('VR_API_PUBLIC');
-		project.addFile('Backends/System/Windows/Libraries/SteamVR/src/**');
-		project.addIncludeDir('Backends/System/Windows/Libraries/SteamVR/src');
-		project.addIncludeDir('Backends/System/Windows/Libraries/SteamVR/src/vrcommon');
-		project.addIncludeDir('Backends/System/Windows/Libraries/SteamVR/headers');
-	}
-	else if (vr === VrApi.None) {
-
-	}
-	else {
+	if (vr !== VrApi.None) {
 		throw new Error('VR API ' + vr + ' is not available for Windows.');
 	}
 
@@ -172,27 +137,6 @@ if (platform === Platform.Windows) {
 		addKincDefine('PIX');
 		project.addIncludeDir('Backends/Graphics5/Direct3D12/pix/Include');
 		project.addLib('Backends/Graphics5/Direct3D12/pix/bin/x64/WinPixEventRuntime');
-	}
-}
-else if (platform === Platform.WindowsApp) {
-	g4 = true;
-	addKincDefine('WINDOWSAPP');
-	addBackend('System/WindowsApp');
-	addBackend('System/Microsoft');
-	addBackend('Graphics4/Direct3D11');
-	addBackend('Audio2/WASAPI_WinRT');
-	project.addDefine('_CRT_SECURE_NO_WARNINGS');
-	project.vsdeploy = true;
-
-	if (vr === VrApi.HoloLens) {
-		addKincDefine('VR');
-		addKincDefine('HOLOLENS');
-	}
-	else if (vr === VrApi.None) {
-
-	}
-	else {
-		throw new Error('VR API ' + vr + ' is not available for Windows Universal.');
 	}
 }
 else if (platform === Platform.OSX) {
@@ -206,11 +150,6 @@ else if (platform === Platform.OSX) {
 		addKincDefine('METAL');
 		project.addLib('Metal');
 		project.addLib('MetalKit');
-	}
-	else if (graphics === GraphicsApi.OpenGL1) {
-		addBackend('Graphics3/OpenGL1');
-		addKincDefine('OPENGL1');
-		project.addLib('OpenGL');
 	}
 	else if (graphics === GraphicsApi.OpenGL) {
 		g4 = true;
@@ -298,55 +237,7 @@ else if (platform === Platform.Android) {
 	project.addLib('OpenSLES');
 	project.addLib('OpenMAXAL');
 }
-else if (platform === Platform.Emscripten) {
-	addKincDefine('EMSCRIPTEN');
-	//project.addLib('websocket.js -sPROXY_POSIX_SOCKETS -sUSE_PTHREADS -sPROXY_TO_PTHREAD');
-	addBackend('System/Emscripten');
-	project.addLinkerFlag('-sUSE_GLFW=2');
-	if (graphics === GraphicsApi.WebGPU) {
-		g4 = true;
-		g5 = true;
-		addBackend('Graphics5/WebGPU');
-		addKincDefine('WEBGPU');
-		project.addLinkerFlag('-sUSE_WEBGPU=1');
-	}
-	else if (graphics === GraphicsApi.OpenGL || graphics === GraphicsApi.Default) {
-		g4 = true;
-		addBackend('Graphics4/OpenGL');
-		project.addExclude('Backends/Graphics4/OpenGL/Sources/GL/**');
-		addKincDefine('OPENGL');
-		addKincDefine('OPENGL_ES');
-	}
-	else {
-		throw new Error('Graphics API ' + graphics + ' is not available for Emscripten.');
-	}
-}
-else if (platform === Platform.Wasm) {
-	addKincDefine('WASM');
-	addBackend('System/Wasm');
-	project.addIncludeDir('miniClib');
-	project.addFile('miniClib/**');
-	if (graphics === GraphicsApi.WebGPU) {
-		g4 = true;
-		g5 = true;
-		addBackend('Graphics5/WebGPU');
-		addKincDefine('WEBGPU');
-	}
-	else if (graphics === GraphicsApi.OpenGL || graphics === GraphicsApi.Default) {
-		g4 = true;
-		addBackend('Graphics4/OpenGL');
-		project.addExclude('Backends/Graphics4/OpenGL/Sources/GL/**');
-		addKincDefine('OPENGL');
-		addKincDefine('OPENGL_ES');
-	}
-	else {
-		throw new Error('Graphics API ' + graphics + ' is not available for Wasm.');
-	}
-}
-else if (platform === Platform.Linux || platform === Platform.FreeBSD) {
-	if (platform === Platform.FreeBSD) { // TODO
-		addKincDefine('LINUX');
-	}
+else if (platform === Platform.Linux) {
 	addBackend('System/Linux');
 	addBackend('System/POSIX');
 	project.addLib('asound');
@@ -451,12 +342,6 @@ else if (platform === Platform.Linux || platform === Platform.FreeBSD) {
 			project.addDefine('KINC_NO_WAYLAND');
 		}
 	}
-	else if (platform === Platform.FreeBSD) {
-		addBackend('System/FreeBSD');
-		project.addExclude('Backends/System/Linux/Sources/kinc/backend/input/gamepad.cpp');
-		project.addExclude('Backends/System/Linux/Sources/kinc/backend/input/gamepad.h');
-		project.addDefine('KINC_NO_WAYLAND');
-	}
 
 	if (graphics === GraphicsApi.Vulkan || (platform === Platform.Linux && graphics === GraphicsApi.Default)) {
 		g4 = true;
@@ -465,7 +350,7 @@ else if (platform === Platform.Linux || platform === Platform.FreeBSD) {
 		project.addLib('vulkan');
 		addKincDefine('VULKAN');
 	}
-	else if (graphics === GraphicsApi.OpenGL || (platform === Platform.FreeBSD && graphics === GraphicsApi.Default)) {
+	else if (graphics === GraphicsApi.OpenGL) {
 		g4 = true;
 		addBackend('Graphics4/OpenGL');
 		project.addExclude('Backends/Graphics4/OpenGL/Sources/GL/glew.c');
@@ -477,33 +362,8 @@ else if (platform === Platform.Linux || platform === Platform.FreeBSD) {
 	else {
 		throw new Error('Graphics API ' + graphics + ' is not available for Linux.');
 	}
-	if (platform === Platform.FreeBSD) { // TODO
-		addKincDefine('POSIX');
-	}
 	project.addDefine('_POSIX_C_SOURCE=200112L');
 	project.addDefine('_XOPEN_SOURCE=600');
-}
-else if (platform === Platform.Pi) {
-	g4 = true;
-	addKincDefine('RASPBERRY_PI');
-	addBackend('System/Pi');
-	addBackend('System/POSIX');
-	addBackend('Graphics4/OpenGL');
-	project.addExclude('Backends/Graphics4/OpenGL/Sources/GL/**');
-	addKincDefine('OPENGL');
-	addKincDefine('OPENGL_ES');
-	addKincDefine('POSIX');
-	project.addDefine('_POSIX_C_SOURCE=200112L');
-	project.addDefine('_XOPEN_SOURCE=600');
-	project.addIncludeDir('/opt/vc/include');
-	project.addIncludeDir('/opt/vc/include/interface/vcos/pthreads');
-	project.addIncludeDir('/opt/vc/include/interface/vmcs_host/linux');
-	project.addLib('dl');
-	project.addLib('GLESv2');
-	project.addLib('EGL');
-	project.addLib('bcm_host');
-	project.addLib('asound');
-	project.addLib('X11');
 }
 else {
 	plugin = true;
@@ -515,7 +375,6 @@ if (g4) {
 	addKincDefine('G4');
 }
 else {
-	project.addExclude('Sources/Kore/Graphics4/**');
 	project.addExclude('Sources/kinc/graphics4/**');
 }
 
@@ -528,14 +387,6 @@ else {
 	addKincDefine('G5');
 	addKincDefine('G5ONG4');
 	addBackend('Graphics5/G5onG4');
-}
-
-if (!a3) {
-	if (cpp) {
-		a3 = true;
-		addKincDefine('A3');
-		addBackend('Audio3/A3onA2');
-	}
 }
 
 project.setDebugDir('Deployment');

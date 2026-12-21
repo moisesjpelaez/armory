@@ -22,7 +22,6 @@ export class Options {
 	parallelAssetConversion: number;
 	noproject: boolean;
 	onlydata: boolean;
-	embedflashassets: boolean;
 	compile: boolean;
 	run: boolean;
 	init: boolean;

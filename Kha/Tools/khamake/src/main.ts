@@ -16,16 +16,9 @@ import {HaxeCompiler} from './HaxeCompiler';
 import {ShaderCompiler, CompiledShader} from './ShaderCompiler';
 import {KhaExporter} from './Exporters/KhaExporter';
 import {DebugHtml5Exporter} from './Exporters/DebugHtml5Exporter';
-import {EmptyExporter} from './Exporters/EmptyExporter';
-import {FlashExporter} from './Exporters/FlashExporter';
 import {Html5Exporter} from './Exporters/Html5Exporter';
-import {Html5WorkerExporter} from './Exporters/Html5WorkerExporter';
-import {JavaExporter} from './Exporters/JavaExporter';
 import {KoreHLExporter} from './Exporters/KoreHLExporter';
 import {KromExporter} from './Exporters/KromExporter';
-import {NodeExporter} from './Exporters/NodeExporter';
-import {PlayStationMobileExporter} from './Exporters/PlayStationMobileExporter';
-import {WpfExporter} from './Exporters/WpfExporter';
 import {writeHaxeProject} from './HaxeProject';
 import * as Icon from './Icon';
 
@@ -219,20 +212,16 @@ async function exportProjectFiles(name: string, resourceDir: string, options: Op
 
 function checkKorePlatform(platform: string) {
 	return platform === 'windows'
-		|| platform === 'windowsapp'
 		|| platform === 'ios'
 		|| platform === 'osx'
 		|| platform === 'android'
 		|| platform === 'linux'
-		|| platform === 'emscripten'
-		|| platform === 'pi'
 		|| platform === 'tvos'
 		|| platform === 'ps4'
 		|| platform === 'xboxone'
 		|| platform === 'switch'
 		|| platform === 'xboxseries'
-		|| platform === 'ps5'
-		|| platform === 'freebsd';
+		|| platform === 'ps5';
 }
 
 function koreplatform(platform: string) {
@@ -281,32 +270,11 @@ async function exportKhaProject(options: Options): Promise<string> {
 		case Platform.Krom:
 			exporter = new KromExporter(options);
 			break;
-		case Platform.Flash:
-			exporter = new FlashExporter(options);
-			break;
 		case Platform.HTML5:
 			exporter = new Html5Exporter(options);
 			break;
-		case Platform.HTML5Worker:
-			exporter = new Html5WorkerExporter(options);
-			break;
 		case Platform.DebugHTML5:
 			exporter = new DebugHtml5Exporter(options);
-			break;
-		case Platform.WPF:
-			exporter = new WpfExporter(options);
-			break;
-		case Platform.Java:
-			exporter = new JavaExporter(options);
-			break;
-		case Platform.PlayStationMobile:
-			exporter = new PlayStationMobileExporter(options);
-			break;
-		case Platform.Node:
-			exporter = new NodeExporter(options);
-			break;
-		case Platform.Empty:
-			exporter = new EmptyExporter(options);
 			break;
 		default:
 			korehl = true;
@@ -345,9 +313,7 @@ async function exportKhaProject(options: Options): Promise<string> {
 	}
 	exporter.parameters = exporter.parameters.concat(project.parameters);
 	project.scriptdir = options.kha;
-	if (baseTarget !== Platform.Java && baseTarget !== Platform.WPF) {
-		project.addShaders('Sources/Shaders/**', {});
-	}
+	project.addShaders('Sources/Shaders/**', {});
 
 	for (let callback of Callbacks.preAssetConversion) {
 		callback();
@@ -449,9 +415,7 @@ async function exportKhaProject(options: Options): Promise<string> {
 		buildDir, options, project.shaderMatchers);
 		lastShaderCompiler = shaderCompiler;
 		try {
-			if (baseTarget !== Platform.Java && baseTarget !== Platform.WPF) {
-				exportedShaders = await shaderCompiler.run(options.watch, recompileAllShaders);
-			}
+			exportedShaders = await shaderCompiler.run(options.watch, recompileAllShaders);
 		}
 		catch (err) {
 			return Promise.reject(err);
@@ -744,20 +708,6 @@ export async function run(options: Options, loglog: any): Promise<string> {
 		options.theora = options.ffmpeg + ' -nostdin -i {in} {out}';
 	}
 
-	if (options.target === 'emscripten') {
-		log.info('\nPlease note that the html5 target\n'
-		+ 'is usually a better choice.\n'
-		+ 'In particular the html5 target usually runs faster\n'
-		+ 'than the emscripten target. That is because\n'
-		+ 'Haxe and JavaScript are similar in many ways and\n'
-		+ 'therefore the html5 target can make direct use of\n'
-		+ 'all of the optimizations in modern JavaScript\n'
-		+ 'runtimes. The emscripten target on the other hand\n'
-		+ 'has to provide its own garbage collector and many\n'
-		+ 'other performance critical pieces of infrastructure.\n'
-		);
-	}
-
 	let name = '';
 	try {
 		name = await exportProject(options);
@@ -773,7 +723,7 @@ export async function run(options: Options, loglog: any): Promise<string> {
 		callback();
 	}
 
-	if ((options.target === Platform.Linux || options.target === Platform.FreeBSD) && options.run) {
+	if (options.target === Platform.Linux && options.run) {
 		await runProject(options, name);
 	}
 

@@ -55,17 +55,7 @@ class WebSocketServer
 		_serverSocket.listen(_maxConnections);
 		Log.info('Starting server - ${_host}:${_port} (maxConnections: ${_maxConnections})');
 
-		#if cs
-		while (true) {
-			var continueLoop = tick();
-			if (continueLoop == false) {
-				break;
-			}
-
-			Sys.sleep(sleepAmount);
-		}
-
-		#elseif threaded_server
+		#if threaded_server
 		MainLoop.addThread(function() {
 			while (true) {
 				var continueLoop = tick();

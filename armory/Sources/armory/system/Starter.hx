@@ -41,7 +41,7 @@ class Starter {
 			if (c.window_maximizable) windowFeatures |= FeatureMaximizable;
 			if (c.window_minimizable) windowFeatures |= FeatureMinimizable;
 
-			#if (kha_webgl && (!arm_legacy) && (!kha_node))
+			#if (kha_webgl && !arm_legacy)
 			try {
 			#end
 
@@ -71,7 +71,7 @@ class Starter {
 				#end
 			});
 
-			#if (kha_webgl && (!arm_legacy) && (!kha_node))
+			#if (kha_webgl && !arm_legacy)
 			}
 			catch (e: Dynamic) {
 				if (!kha.SystemImpl.gl2) {

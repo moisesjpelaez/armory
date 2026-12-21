@@ -1025,8 +1025,6 @@ def target_to_gapi(arm_project_target: str) -> str:
         return 'arm_gapi_android'
     elif arm_project_target == 'ios-hl':
         return 'arm_gapi_ios'
-    elif arm_project_target == 'node':
-        return 'arm_gapi_html5'
     else: # html5, custom
         return 'arm_gapi_' + arm_project_target
 

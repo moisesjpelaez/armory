@@ -44,11 +44,6 @@ class ShaderCompiler {
     }
     static findType(platform, options) {
         switch (platform) {
-            case Platform_1.Platform.Empty:
-            case Platform_1.Platform.Node:
-                return 'glsl';
-            case Platform_1.Platform.Flash:
-                return 'agal';
             case Platform_1.Platform.Android:
                 if (options.graphics === GraphicsApi_1.GraphicsApi.Vulkan || options.graphics === GraphicsApi_1.GraphicsApi.Default) {
                     return 'spirv';
@@ -61,8 +56,6 @@ class ShaderCompiler {
                 }
             case Platform_1.Platform.HTML5:
             case Platform_1.Platform.DebugHTML5:
-            case Platform_1.Platform.HTML5Worker:
-            case Platform_1.Platform.Pi:
                 return 'essl';
             case Platform_1.Platform.tvOS:
             case Platform_1.Platform.iOS:
@@ -85,17 +78,9 @@ class ShaderCompiler {
                 else if (options.graphics === GraphicsApi_1.GraphicsApi.Direct3D11 || options.graphics === GraphicsApi_1.GraphicsApi.Direct3D12 || options.graphics === GraphicsApi_1.GraphicsApi.Default) {
                     return 'd3d11';
                 }
-                else if (options.graphics === GraphicsApi_1.GraphicsApi.Direct3D9) {
-                    return 'd3d9';
-                }
                 else {
                     throw new Error('Unsupported shader language.');
                 }
-            case Platform_1.Platform.WindowsApp:
-                return 'd3d11';
-            case Platform_1.Platform.Xbox360:
-            case Platform_1.Platform.PlayStation3:
-                return 'd3d9';
             case Platform_1.Platform.Linux:
                 if (options.graphics === GraphicsApi_1.GraphicsApi.Vulkan || options.graphics === GraphicsApi_1.GraphicsApi.Default) {
                     return 'spirv';
@@ -140,14 +125,9 @@ class ShaderCompiler {
                 else if (options.graphics === GraphicsApi_1.GraphicsApi.Direct3D11 || options.graphics === GraphicsApi_1.GraphicsApi.Direct3D12) {
                     return 'd3d11';
                 }
-                else if (options.graphics === GraphicsApi_1.GraphicsApi.Direct3D9) {
-                    return 'd3d9';
-                }
                 else {
                     throw new Error('Unsupported shader language.');
                 }
-            case Platform_1.Platform.FreeBSD:
-                return 'glsl';
             default:
                 return platform;
         }
@@ -275,7 +255,7 @@ class ShaderCompiler {
         if (file.endsWith('.frag.glsl') || file.endsWith('.vert.glsl')) {
             return true;
         }
-        return this.type !== 'essl' && this.type !== 'agal';
+        return this.type !== 'essl';
     }
     compileShader(file, options, recompile) {
         return new Promise((resolve, reject) => {
@@ -337,7 +317,7 @@ class ShaderCompiler {
                                     parameters.push('-D' + define);
                                 }
                             }
-                            if (this.platform === Platform_1.Platform.HTML5 || this.platform === Platform_1.Platform.HTML5Worker || this.platform === Platform_1.Platform.Android) {
+                            if (this.platform === Platform_1.Platform.HTML5 || this.platform === Platform_1.Platform.Android) {
                                 parameters.push('--relax');
                             }
                             parameters[1] = path.resolve(parameters[1]);

@@ -9,7 +9,7 @@ class ControllerBuilder {
 	macro static public function build(): Array<Field> {
 		var fields = Context.getBuildFields();
 
-		#if (!kha_server && kha_html5)
+		#if kha_html5
 		{
 			var funcindex = 0;
 			for (field in fields) {
@@ -110,7 +110,7 @@ class ControllerBuilder {
 		#end
 
 		// macros failing everywhere but in JavaScript?
-		#if (kha_server || kha_html5)
+		#if kha_html5
 		var receive = macro @:mergeBlock {
 			var funcindex = bytes.getInt32(0);
 		};

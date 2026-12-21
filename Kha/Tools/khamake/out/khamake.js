@@ -20,9 +20,6 @@ if (os.platform() === 'linux') {
 else if (os.platform() === 'win32') {
     defaultTarget = Platform_1.Platform.Windows;
 }
-else if (os.platform() === 'freebsd') {
-    defaultTarget = Platform_1.Platform.FreeBSD;
-}
 else {
     defaultTarget = Platform_1.Platform.OSX;
 }
@@ -177,11 +174,6 @@ let options = [
         full: 'onlydata',
         description: 'Only assets/data. Don\'t generate project files.',
         value: false,
-    },
-    {
-        full: 'embedflashassets',
-        description: 'Embed assets in swf for flash target',
-        value: false
     },
     {
         full: 'compile',

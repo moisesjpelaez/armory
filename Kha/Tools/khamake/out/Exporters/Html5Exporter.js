@@ -20,12 +20,6 @@ class Html5Exporter extends KhaExporter_1.KhaExporter {
     isDebugHtml5() {
         return this.sysdir() === 'debug-html5';
     }
-    isNode() {
-        return false;
-    }
-    isHtml5Worker() {
-        return this.sysdir() === 'html5worker';
-    }
     haxeOptions(name, targetOptions, defines) {
         defines.push('sys_g1');
         defines.push('sys_g2');
@@ -49,8 +43,8 @@ class Html5Exporter extends KhaExporter_1.KhaExporter {
         }
         let canvasId = targetOptions.html5.canvasId == null ? 'khanvas' : targetOptions.html5.canvasId;
         defines.push('canvas_id=' + canvasId);
-        let scriptName = this.isHtml5Worker() ? 'khaworker' : 'kha';
-        if (targetOptions.html5.scriptName != null && !(this.isNode() || this.isDebugHtml5())) {
+        let scriptName = 'kha';
+        if (targetOptions.html5.scriptName != null && !this.isDebugHtml5()) {
             scriptName = targetOptions.html5.scriptName;
         }
         defines.push('script_name=' + scriptName);
@@ -63,29 +57,17 @@ class Html5Exporter extends KhaExporter_1.KhaExporter {
         else {
             defines.push('kha_html5_canvas');
         }
-        if (this.isNode()) {
-            defines.push('nodejs');
-            defines.push('sys_node');
-            defines.push('sys_server');
-            defines.push('kha_node');
-            defines.push('kha_server');
-        }
-        else {
-            defines.push('sys_' + this.options.target);
-            defines.push('kha_' + this.options.target);
-            defines.push('kha_' + this.options.target + '_js');
-            defines.push('sys_html5');
-            defines.push('kha_html5');
-            defines.push('kha_html5_js');
-        }
+        defines.push('sys_' + this.options.target);
+        defines.push('kha_' + this.options.target);
+        defines.push('kha_' + this.options.target + '_js');
+        defines.push('sys_html5');
+        defines.push('kha_html5');
+        defines.push('kha_html5_js');
         if (this.isADebugTarget()) {
             this.parameters.push('-debug');
             defines.push('sys_debug_html5');
             defines.push('kha_debug_html5');
             defines.push('kha_html5');
-        }
-        if (this.isHtml5Worker()) {
-            defines.push('js-classic');
         }
         return {
             from: this.options.from.toString(),
@@ -106,7 +88,7 @@ class Html5Exporter extends KhaExporter_1.KhaExporter {
     async export(name, _targetOptions, haxeOptions) {
         let targetOptions = {
             canvasId: 'khanvas',
-            scriptName: this.isHtml5Worker() ? 'khaworker' : 'kha',
+            scriptName: 'kha',
             unsafeEval: false,
             expose: ''
         };
@@ -147,15 +129,7 @@ class Html5Exporter extends KhaExporter_1.KhaExporter {
             protopreload = protopreload.replace(/{Expose}/g, targetOptions.expose);
             fs.writeFileSync(preload.toString(), protopreload);
         }
-        else if (this.isNode()) {
-            let pack = path.join(this.options.to, this.sysdir(), 'package.json');
-            let protopackage = fs.readFileSync(path.join(__dirname, '..', '..', 'Data', 'node', 'package.json'), 'utf8');
-            protopackage = protopackage.replace(/{Name}/g, name);
-            fs.writeFileSync(pack, protopackage);
-            let protoserver = fs.readFileSync(path.join(__dirname, '..', '..', 'Data', 'node', 'server.js'), 'utf8');
-            fs.writeFileSync(path.join(this.options.to, this.sysdir(), 'server.js'), protoserver);
-        }
-        else if (!this.isHtml5Worker()) {
+        else {
             let index = path.join(this.options.to, this.sysdir(), 'index.html');
             if (!fs.existsSync(index)) {
                 let protoindex = fs.readFileSync(path.join(__dirname, '..', '..', 'Data', 'html5', 'index.html'), { encoding: 'utf8' });

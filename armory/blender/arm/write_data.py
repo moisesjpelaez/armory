@@ -277,7 +277,7 @@ let project = new Project('""" + arm.utils.safesrc(wrd.arm_project_name + '-' + 
                     ammojs_wasm_path = sdk_path + '/lib/haxebullet/ammo/ammo.wasm.wasm'
                     ammojs_wasm_path = ammojs_wasm_path.replace('\\', '/').replace('//', '/')
                     khafile.write(add_assets(ammojs_wasm_path, rel_path=do_relpath_sdk))
-                elif state.target == 'html5' or state.target == 'node':
+                elif state.target == 'html5':
                     ammojs_path = sdk_path + '/lib/haxebullet/ammo/ammo.js'
                     ammojs_path = ammojs_path.replace('\\', '/').replace('//', '/')
                     khafile.write(add_assets(ammojs_path, rel_path=do_relpath_sdk))
@@ -297,7 +297,7 @@ let project = new Project('""" + arm.utils.safesrc(wrd.arm_project_name + '-' + 
                 recastjs_wasm_path = sdk_path + '/lib/haxerecast/recastjs/recast.wasm.wasm'
                 recastjs_wasm_path = recastjs_wasm_path.replace('\\', '/').replace('//', '/')
                 khafile.write(add_assets(recastjs_wasm_path, rel_path=do_relpath_sdk))
-            elif state.target == 'html5' or state.target == 'node':
+            elif state.target == 'html5':
                 recastjs_path = sdk_path + '/lib/haxerecast/recastjs/recast.js'
                 recastjs_path = recastjs_path.replace('\\', '/').replace('//', '/')
                 khafile.write(add_assets(recastjs_path, rel_path=do_relpath_sdk))

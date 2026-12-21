@@ -67,11 +67,6 @@ export class ShaderCompiler {
 
 	static findType(platform: string, options: Options): string {
 		switch (platform) {
-		case Platform.Empty:
-		case Platform.Node:
-			return 'glsl';
-		case Platform.Flash:
-			return 'agal';
 		case Platform.Android:
 			if (options.graphics === GraphicsApi.Vulkan || options.graphics === GraphicsApi.Default) {
 				return 'spirv';
@@ -84,8 +79,6 @@ export class ShaderCompiler {
 			}
 		case Platform.HTML5:
 		case Platform.DebugHTML5:
-		case Platform.HTML5Worker:
-		case Platform.Pi:
 			return 'essl';
 		case Platform.tvOS:
 		case Platform.iOS:
@@ -108,17 +101,9 @@ export class ShaderCompiler {
 			else if (options.graphics === GraphicsApi.Direct3D11 || options.graphics === GraphicsApi.Direct3D12 || options.graphics === GraphicsApi.Default) {
 				return 'd3d11';
 			}
-			else if (options.graphics === GraphicsApi.Direct3D9) {
-				return 'd3d9';
-			}
 			else {
 				throw new Error('Unsupported shader language.');
 			}
-		case Platform.WindowsApp:
-			return 'd3d11';
-		case Platform.Xbox360:
-		case Platform.PlayStation3:
-			return 'd3d9';
 		case Platform.Linux:
 			if (options.graphics === GraphicsApi.Vulkan || options.graphics === GraphicsApi.Default) {
 				return 'spirv';
@@ -163,14 +148,9 @@ export class ShaderCompiler {
 			else if (options.graphics === GraphicsApi.Direct3D11 || options.graphics === GraphicsApi.Direct3D12) {
 				return 'd3d11';
 			}
-			else if (options.graphics === GraphicsApi.Direct3D9) {
-				return 'd3d9';
-			}
 			else {
 				throw new Error('Unsupported shader language.');
 			}
-		case Platform.FreeBSD:
-			return 'glsl';
 		default:
 			return platform;
 		}
@@ -307,7 +287,7 @@ export class ShaderCompiler {
 		if (file.endsWith('.frag.glsl') || file.endsWith('.vert.glsl')) {
 			return true;
 		}
-		return this.type !== 'essl' && this.type !== 'agal';
+		return this.type !== 'essl';
 	}
 
 	compileShader(file: string, options: any, recompile: boolean): Promise<CompiledShader> {
@@ -373,7 +353,7 @@ export class ShaderCompiler {
 									parameters.push('-D' + define);
 								}
 							}
-							if (this.platform === Platform.HTML5 || this.platform === Platform.HTML5Worker || this.platform === Platform.Android) {
+							if (this.platform === Platform.HTML5 || this.platform === Platform.Android) {
 								parameters.push('--relax');
 							}
 

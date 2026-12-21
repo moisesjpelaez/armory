@@ -336,11 +336,6 @@ class Scheduler {
 	}
 
 	static function archiveTimeTask(timeTask: TimeTask, frameEnd: Float) {
-		#if sys_server
-		if (timeTask.next > frameEnd - timeWarpSaveTime) {
-			outdatedTimeTasks.push(timeTask);
-		}
-		#end
 	}
 
 	/**

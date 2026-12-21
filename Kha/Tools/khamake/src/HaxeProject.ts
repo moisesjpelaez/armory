@@ -67,22 +67,6 @@ function IntelliJ(projectdir: string, options: any) {
 		case 'hl':
 			target = 'C++';
 			break;
-		case 'as':
-			target = 'Flash';
-			args = '-swf-version 16.0';
-			break;
-		case 'cs':
-			target = 'C#';
-			if (fs.existsSync(options.haxeDirectory) && fs.statSync(options.haxeDirectory).isDirectory() && fs.existsSync(path.join(options.haxeDirectory, 'netlib'))) {
-				args = '-net-std ' + path.relative(outdir, path.join(options.haxeDirectory, 'netlib'));
-			}
-			break;
-		case 'java':
-			target = 'Java';
-			if (fs.existsSync(options.haxeDirectory) && fs.statSync(options.haxeDirectory).isDirectory() && fs.existsSync(path.join(options.haxeDirectory, 'hxjava', 'hxjava-std.jar'))) {
-				args = '-java-lib ' + path.relative(outdir, path.join(options.haxeDirectory, 'hxjava', 'hxjava-std.jar'));
-			}
-			break;
 		case 'js':
 			target = 'JavaScript';
 			break;
@@ -134,29 +118,8 @@ function hxml(projectdir: string, options: any) {
 		let define = options.defines[d];
 		data += unique('-D ' + define + '\n');
 	}
-	if (options.language === 'cs') {
-		data += unique('-cs ' + path.normalize(options.to) + '\n');
-		if (fs.existsSync(options.haxeDirectory) && fs.statSync(options.haxeDirectory).isDirectory() && fs.existsSync(path.join(options.haxeDirectory, 'netlib'))) {
-			data += unique('-net-std ' + path.relative(projectdir, path.join(options.haxeDirectory, 'netlib')) + '\n');
-		}
-	}
-	else if (options.language === 'java') {
-		data += unique('-java ' + path.normalize(options.to) + '\n');
-		if (fs.existsSync(options.haxeDirectory) && fs.statSync(options.haxeDirectory).isDirectory() && fs.existsSync(path.join(options.haxeDirectory, 'hxjava', 'hxjava-std.jar'))) {
-			data += unique('-java-lib ' + path.relative(projectdir, path.join(options.haxeDirectory, 'hxjava', 'hxjava-std.jar')) + '\n');
-		}
-	}
-	else if (options.language === 'js') {
+	if (options.language === 'js') {
 		data += unique('-js ' + path.normalize(options.to) + '\n');
-	}
-	else if (options.language === 'as') {
-		data += unique('-swf ' + path.normalize(options.to) + '\n');
-		data += unique('-swf-version ' + options.swfVersion + '\n');
-		data += unique('-swf-header ' + options.width + ':' + options.height + ':' + options.framerate + ':' + options.stageBackground + '\n');
-	}
-	else if (options.language === 'xml') {
-		data += unique('-xml ' + path.normalize(options.to) + '\n');
-		data += unique('--macro include(\'kha\')\n');
 	}
 	else if (options.language === 'hl') {
 		data += unique('-hl ' + path.normalize(options.to) + '\n');
@@ -179,15 +142,6 @@ function FlashDevelop(projectdir: string, options: any) {
 	switch (options.language) {
 		case 'hl':
 			platform = 'C++';
-			break;
-		case 'as':
-			platform = 'Flash Player';
-			break;
-		case 'cs':
-			platform = 'C#';
-			break;
-		case 'java':
-			platform = 'Java';
 			break;
 		case 'js':
 			platform = 'JavaScript';
@@ -280,16 +234,6 @@ function FlashDevelop(projectdir: string, options: any) {
 			testMovieCommand: 'run_' + options.system + '.bat'
 		});
 	}
-	else if (options.language === 'cs' || options.language === 'java') {
-		otheroptions.push({
-			n: 'option',
-			testMovie: 'OpenDocument'
-		});
-		otheroptions.push({
-			n: 'option',
-			testMovieCommand: ''
-		});
-	}
 	else if (options.language === 'js') {
 		otheroptions.push({
 			n: 'option',
@@ -310,12 +254,6 @@ function FlashDevelop(projectdir: string, options: any) {
 	let def = '';
 	for (let d of options.defines) {
 		def += '-D ' + d + '&#xA;';
-	}
-	if (options.language === 'java' && fs.existsSync(options.haxeDirectory) && fs.statSync(options.haxeDirectory).isDirectory() && fs.existsSync(path.join(options.haxeDirectory, 'hxjava', 'hxjava-std.jar'))) {
-		def += '-java-lib ' + path.relative(projectdir, path.join(options.haxeDirectory, 'hxjava', 'hxjava-std.jar')) + '&#xA;';
-	}
-	if (options.language === 'cs' && fs.existsSync(options.haxeDirectory) && fs.statSync(options.haxeDirectory).isDirectory() && fs.existsSync(path.join(options.haxeDirectory, 'netlib'))) {
-		def += '-net-std ' + path.relative(projectdir, path.join(options.haxeDirectory, 'netlib')) + '&#xA;';
 	}
 	def += '-D kha_output=&quot;' + path.resolve(path.join(projectdir, options.to)) + '&quot;&#xA;';
 	let mainClass = 'Main';
@@ -369,7 +307,7 @@ function FlashDevelop(projectdir: string, options: any) {
 					},
 					{
 						n: 'option',
-						enabledebug: options.language === 'as' ? 'True' : 'False'
+						enabledebug: 'False'
 					},
 					{
 						n: 'option',

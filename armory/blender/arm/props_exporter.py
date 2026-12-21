@@ -88,7 +88,6 @@ class ArmExporterListItem(bpy.types.PropertyGroup):
                  ('krom-linux', 'Linux (Krom)', 'krom-linux'),
                  ('ios-hl', 'iOS (C)', 'ios-hl'),
                  ('android-hl', 'Android (C)', 'android-hl'),
-                 ('node', 'Node (JS)', 'node'),
                  ('custom', 'Custom', 'custom'),],
         name="Target", default='html5', description='Build platform')
 

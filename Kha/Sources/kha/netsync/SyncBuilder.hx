@@ -192,14 +192,6 @@ class SyncBuilder {
 						}
 					}
 
-					#if sys_server
-					expr = macro {
-						if (kha.netsync.Session.the() != null) {
-							$expr;
-							kha.netsync.Session.the().processRPC(bytes);
-						}
-					};
-					#else
 					expr = macro {
 						if (kha.netsync.Session.the() != null) {
 							$expr;
@@ -209,7 +201,6 @@ class SyncBuilder {
 							$original;
 						}
 					};
-					#end
 
 					fields.push({
 						name: field.name + "_remotely",

@@ -230,14 +230,10 @@ class WebSocket extends WebSocketCommon {
 	private function createSocket():SocketImpl
 	{
 		if (_protocol == "wss") {
-			#if (java || cs)
-				throw "Secure sockets not implemented";
-			#else
 				if (_port == 0) {
 					_port = 443;
 				}
 				return new SecureSocketImpl();
-			#end
 		} else if (_protocol == "ws") {
 			if (_port == 0) {
 				_port = 80;
@@ -257,20 +253,10 @@ class WebSocket extends WebSocketCommon {
 		_socket.connect(new sys.net.Host(_host), _port);
 		_socket.setBlocking(false);
 
-		#if !cs
 
 		_processThread = Thread.create(processThread);
 		_processThread.sendMessage(this);
 
-		#else
-
-		haxe.MainLoop.addThread(function() {
-			Log.debug("Thread started", this.id);
-			processLoop(this);
-			Log.debug("Thread ended", this.id);
-		});
-
-		#end
 
 		sendHandshake();
 	}

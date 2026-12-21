@@ -19,9 +19,6 @@ export function sysdir() {
 	else if (os.platform() === 'win32') {
 		return 'windows_x64';
 	}
-	else if (os.platform() === 'freebsd') {
-		return 'freebsd_x64';
-	}
 	else {
 		if (os.arch() === 'arm64') return 'macos_arm64';
 		else if (os.arch() === 'x64') return 'macos_x64';
