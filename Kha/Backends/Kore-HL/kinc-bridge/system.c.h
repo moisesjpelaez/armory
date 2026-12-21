@@ -217,6 +217,7 @@ DEFINE_PRIM(_VOID, kinc_mouse_unlock, _I32);
 DEFINE_PRIM(_BOOL, kinc_can_lock_mouse, _I32);
 DEFINE_PRIM(_BOOL, kinc_is_mouse_locked, _I32);
 DEFINE_PRIM(_VOID, kinc_show_mouse, _BOOL);
+DEFINE_PRIM(_VOID, kinc_set_mouse_cursor, _I32);
 DEFINE_PRIM(_BOOL, kinc_system_is_fullscreen, _NO_ARG);
 DEFINE_PRIM(_VOID, kinc_system_request_fullscreen, _NO_ARG);
 DEFINE_PRIM(_VOID, kinc_system_exit_fullscreen, _I32 _I32);

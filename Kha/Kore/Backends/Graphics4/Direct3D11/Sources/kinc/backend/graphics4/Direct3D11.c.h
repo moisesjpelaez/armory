@@ -241,9 +241,9 @@ void kinc_g4_internal_init(void) {
 }
 
 void kinc_g4_internal_init_window(int windowId, int depthBufferBits, int stencilBufferBits, bool vSync) {
-	for (int i = 0; i < 1024 * 4; ++i)
+	for (int i = 0; i < CONSTANTS_SIZE; ++i)
 		vertexConstants[i] = 0;
-	for (int i = 0; i < 1024 * 4; ++i)
+	for (int i = 0; i < CONSTANTS_SIZE; ++i)
 		fragmentConstants[i] = 0;
 
 	struct dx_window *window = &dx_ctx.windows[windowId];
