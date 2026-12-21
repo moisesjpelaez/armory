@@ -198,7 +198,7 @@ HL_PRIM bool HL_NAME(kinc_sound_next_vorbis_samples)(vbyte *vorbis, vbyte *sampl
 			atend = true;
 		}
 		for (int i = read * 2; i < length; ++i) {
-			samples[i] = 0;
+			((float *)samples)[i] = 0;
 		}
 	}
 	return atend;

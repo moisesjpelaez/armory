@@ -53,6 +53,13 @@ class Sound extends kha.Sound {
 		done();
 	}
 
+	override public function unload() {
+		if (uncompressedData != null) {
+			(uncompressedData : kha.arrays.ByteArray).free();
+		}
+		super.unload();
+	}
+
 	@:hlNative("kha", "kinc_sound_decode_vorbis") static function kinc_sound_decode_vorbis(data: hl.Bytes, length: Int, outSize: hl.Ref<Int>,
 			outChannels: hl.Ref<Int>, outSampleRate: hl.Ref<Int>, outLength: hl.Ref<Float>): Pointer {
 		return null;
