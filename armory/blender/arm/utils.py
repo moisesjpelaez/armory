@@ -326,19 +326,6 @@ def get_haxe_path():
 def get_khamake_path():
     return get_kha_path() + '/make'
 
-def krom_paths():
-    sdk_path = get_sdk_path()
-    if arm.utils.get_os() == 'win':
-        krom_location = sdk_path + '/Krom'
-        krom_path = krom_location + '/Krom.exe'
-    elif arm.utils.get_os() == 'mac':
-        krom_location = sdk_path + '/Krom/Krom.app/Contents/MacOS'
-        krom_path = krom_location + '/Krom'
-    else:
-        krom_location = sdk_path + '/Krom'
-        krom_path = krom_location + '/Krom'
-    return krom_location, krom_path
-
 def fetch_bundled_script_names():
     wrd = bpy.data.worlds['Arm']
     wrd.arm_bundled_scripts_list.clear()
