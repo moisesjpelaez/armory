@@ -33,6 +33,9 @@
 #endif
 #	include <windows.h>
 #	include <dbghelp.h>
+#	ifdef HL_WIN_DESKTOP
+#		include <shellapi.h>
+#	endif
 #	pragma comment(lib, "Dbghelp.lib")
 #	undef CONST
 #	undef IN
@@ -154,6 +157,10 @@ int kickstart(int argc, char *argv[]) {
 	hl_setup.capture_stack = hlc_capture_stack;
 	hl_setup.static_call = hlc_static_call;
 	hl_setup.get_wrapper = hlc_get_wrapper;
+#ifdef HL_WIN_DESKTOP
+	// Kinc passes narrow arguments, HashLink reads them as wide strings
+	argv = (char **)CommandLineToArgvW(GetCommandLineW(), &argc);
+#endif
 	hl_setup.sys_args = (pchar**)(argv + 1);
 	hl_setup.sys_nargs = argc - 1;
 	hl_sys_init();

@@ -1,6 +1,7 @@
 package kha.input;
 
 import kha.SystemImpl;
+import kha.input.Mouse.MouseCursor;
 
 class MouseImpl extends kha.input.Mouse {
 	public function new() {
@@ -37,5 +38,10 @@ class MouseImpl extends kha.input.Mouse {
 
 	override public function showSystemCursor(): Void {
 		SystemImpl.showSystemCursor();
+	}
+
+	// MouseCursor's order matches Kinc's cursor numbers, Custom falls back to the default cursor
+	override public function setSystemCursor(cursor: MouseCursor): Void {
+		SystemImpl.setSystemCursor(cursor.getIndex());
 	}
 }

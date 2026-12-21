@@ -181,6 +181,10 @@ class SystemImpl {
 		kinc_show_mouse(true);
 	}
 
+	public static function setSystemCursor(cursor: Int): Void {
+		kinc_set_mouse_cursor(cursor);
+	}
+
 	public static function keyDown(code: KeyCode): Void {
 		keyboard.sendDownEvent(code);
 	}
@@ -441,6 +445,8 @@ class SystemImpl {
 	}
 
 	@:hlNative("kha", "kinc_show_mouse") static function kinc_show_mouse(show: Bool): Void {}
+
+	@:hlNative("kha", "kinc_set_mouse_cursor") static function kinc_set_mouse_cursor(cursor: Int): Void {}
 
 	@:hlNative("kha", "kinc_system_is_fullscreen") static function kinc_system_is_fullscreen(): Bool {
 		return false;

@@ -69,6 +69,10 @@ HL_PRIM void HL_NAME(kinc_show_mouse)(bool show) {
 	}
 }
 
+HL_PRIM void HL_NAME(kinc_set_mouse_cursor)(int cursor) {
+	kinc_mouse_set_cursor(cursor);
+}
+
 HL_PRIM bool HL_NAME(kinc_system_is_fullscreen)(void) {
 	return false; // kinc_is_fullscreen();
 }
