@@ -258,6 +258,11 @@ let options = [
         full: 'jit',
         value: false,
         description: 'Run windows-hl on the HashLink JIT instead of compiling C'
+    },
+    {
+        full: 'pak',
+        value: false,
+        description: 'Pack windows-hl assets into data.pak (not used with --jit)'
     }
 ];
 let parsedOptions = new Options_1.Options();

@@ -47,4 +47,5 @@ export class Options {
 
 	nosigning: boolean;
 	jit: boolean;
+	pak: boolean;
 }

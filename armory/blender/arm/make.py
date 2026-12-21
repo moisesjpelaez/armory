@@ -523,6 +523,8 @@ def compile(assets_only=False):
             cmd.append('--compile')
             if wrd.arm_project_win_build_mode == 'Debug':
                 cmd.append('--debug')
+            if wrd.arm_project_win_pak:
+                cmd.append('--pak')
         ffmpeg_path = arm.utils.get_ffmpeg_path()
         if ffmpeg_path not in (None, ''):
             cmd.append('--ffmpeg')

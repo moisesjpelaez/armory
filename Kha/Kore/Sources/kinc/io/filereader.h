@@ -289,8 +289,8 @@ static size_t kinc_libc_file_reader_read(kinc_file_reader_t *reader, void *data,
 }
 
 static bool kinc_libc_file_reader_seek(kinc_file_reader_t *reader, size_t pos) {
-	// TODO: make this 64-bit compliant
-	SetFilePointer(reader->data, (LONG)pos, NULL, FILE_BEGIN);
+	LONG high = (LONG)((uint64_t)pos >> 32);
+	SetFilePointer(reader->data, (LONG)pos, &high, FILE_BEGIN);
 	return true;
 }
 
@@ -300,8 +300,9 @@ static bool kinc_libc_file_reader_close(kinc_file_reader_t *reader) {
 }
 
 static size_t kinc_libc_file_reader_pos(kinc_file_reader_t *reader) {
-	// TODO: make this 64-bit compliant
-	return (size_t)SetFilePointer(reader->data, 0, NULL, FILE_CURRENT);
+	LONG high = 0;
+	DWORD low = SetFilePointer(reader->data, 0, &high, FILE_CURRENT);
+	return (size_t)(((uint64_t)high << 32) | low);
 }
 #else
 static size_t kinc_libc_file_reader_read(kinc_file_reader_t *reader, void *data, size_t size) {
@@ -413,8 +414,9 @@ bool kinc_internal_file_reader_open(kinc_file_reader_t *reader, const char *file
 #endif
 
 #ifdef KINC_MICROSOFT
-	// TODO: make this 64-bit compliant
-	reader->size = (size_t)GetFileSize(reader->data, NULL);
+	DWORD high = 0;
+	DWORD low = GetFileSize(reader->data, &high);
+	reader->size = (size_t)(((uint64_t)high << 32) | low);
 #else
 	fseek((FILE *)reader->data, 0, SEEK_END);
 	reader->size = ftell((FILE *)reader->data);

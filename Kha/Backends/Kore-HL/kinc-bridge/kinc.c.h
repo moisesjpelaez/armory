@@ -7,6 +7,9 @@
 
 #include <hl.h>
 
+#include <stdlib.h>
+#include <string.h>
+
 static void (*frameCallback)(void);
 
 static bool visible = true;
@@ -73,6 +76,83 @@ static void mix(kinc_a2_buffer_t *buffer, uint32_t samples, void *userdata) {
 #endif
 }
 
+typedef struct {
+	uint64_t offset;
+	uint64_t size;
+	uint64_t name;
+} pak_entry_t;
+
+static uint8_t *pak_index = NULL;
+static uint32_t pak_count = 0;
+static size_t (*pak_raw_read)(kinc_file_reader_t *reader, void *data, size_t size);
+static bool (*pak_raw_seek)(kinc_file_reader_t *reader, size_t pos);
+static size_t (*pak_raw_pos)(kinc_file_reader_t *reader);
+
+static int pak_compare(const void *name, const void *entry) {
+	return strcmp((const char *)name, (const char *)pak_index + ((const pak_entry_t *)entry)->name);
+}
+
+static size_t pak_read(kinc_file_reader_t *reader, void *data, size_t size) {
+	size_t pos = pak_raw_pos(reader) - reader->offset;
+	size_t left = pos < reader->size ? reader->size - pos : 0;
+	return pak_raw_read(reader, data, size < left ? size : left);
+}
+
+static bool pak_seek(kinc_file_reader_t *reader, size_t pos) {
+	return pak_raw_seek(reader, reader->offset + pos);
+}
+
+static size_t pak_pos(kinc_file_reader_t *reader) {
+	return pak_raw_pos(reader) - reader->offset;
+}
+
+static bool pak_open(kinc_file_reader_t *reader, const char *filename, int type) {
+	if (type != KINC_FILE_TYPE_ASSET) {
+		return false;
+	}
+	while (filename[0] == '.' && (filename[1] == '/' || filename[1] == '\\')) {
+		filename += 2;
+	}
+	char name[1024];
+	size_t length = 0;
+	for (; filename[length] != 0 && length < sizeof(name) - 1; ++length) {
+		name[length] = filename[length] == '\\' ? '/' : filename[length];
+	}
+	name[length] = 0;
+	pak_entry_t *entry = (pak_entry_t *)bsearch(name, pak_index, pak_count, sizeof(pak_entry_t), pak_compare);
+	if (entry == NULL || !kinc_internal_file_reader_open(reader, "data.pak", KINC_FILE_TYPE_ASSET)) {
+		return false;
+	}
+	reader->offset = (size_t)entry->offset;
+	reader->size = (size_t)entry->size;
+	reader->read = pak_read;
+	reader->seek = pak_seek;
+	reader->pos = pak_pos;
+	return pak_raw_seek(reader, reader->offset);
+}
+
+// Assets are read from data.pak when it exists, written by khamake --pak
+static void pak_init(void) {
+	kinc_file_reader_t pak;
+	if (!kinc_internal_file_reader_open(&pak, "data.pak", KINC_FILE_TYPE_ASSET)) {
+		return;
+	}
+	uint32_t header[3]; // magic, index size, entry count
+	if (kinc_file_reader_read(&pak, header, sizeof(header)) == sizeof(header) && memcmp(header, "KPAK", 4) == 0) {
+		pak_index = (uint8_t *)malloc(header[1]);
+		kinc_file_reader_read(&pak, pak_index, header[1]);
+		pak_count = header[2];
+		pak_raw_read = pak.read;
+		pak_raw_seek = pak.seek;
+		pak_raw_pos = pak.pos;
+		kinc_file_reader_set_callback(pak_open);
+	}
+	else {
+		kinc_log(KINC_LOG_LEVEL_ERROR, "Invalid data.pak");
+	}
+	kinc_file_reader_close(&pak);
+}
+
 HL_PRIM void HL_NAME(init_kore)(vbyte *title, int width, int height, int samplesPerPixel, bool vSync, int windowMode, int windowFeatures) {
 	kinc_log(KINC_LOG_LEVEL_INFO, "Starting KincHL");
 
@@ -90,6 +170,7 @@ HL_PRIM void HL_NAME(init_kore)(vbyte *title, int width, int height, int samples
 	frame.vertical_sync = vSync;
 	frame.samples_per_pixel = samplesPerPixel;
 	kinc_init((char *)title, width, height, &win, &frame);
+	pak_init();
 
 	kinc_set_update_callback(update, NULL);
 }

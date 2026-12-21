@@ -1051,6 +1051,7 @@ class ARM_PT_ArmoryExporterWindowsSettingsPanel(ExporterTargetSettingsMixin, bpy
         sub = col.column()
         sub.enabled = wrd.arm_project_win_build != 'nothing'
         sub.prop(wrd, 'arm_project_win_build_mode')
+        sub.prop(wrd, 'arm_project_win_pak')
 
 class ARM_PT_ArmoryProjectPanel(bpy.types.Panel):
     bl_label = "Armory Project"

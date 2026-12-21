@@ -142,6 +142,7 @@ def init_properties():
         items=[('Debug', 'Debug', 'Debug'),
                ('Release', 'Release', 'Release')],
         name="Mode", default='Release', update=assets.invalidate_compiler_cache)
+    bpy.types.World.arm_project_win_pak = BoolProperty(name="Pack Assets", description="Pack assets into data.pak next to the executable", default=True, update=assets.invalidate_compiler_cache)
 
     if bpy.app.version >= (4, 5, 0):
         bpy.types.World.arm_project_icon = StringProperty(name="Icon (PNG)", description="Exported project icon, must be a PNG image", default="", subtype="FILE_PATH", update=assets.invalidate_compiler_cache, options={'PATH_SUPPORTS_BLEND_RELATIVE'})

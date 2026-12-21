@@ -1,7 +1,6 @@
 package kha.korehl;
 
 import haxe.ds.Vector;
-import sys.io.File;
 
 using StringTools;
 
@@ -18,7 +17,12 @@ class Sound extends kha.Sound {
 	}
 
 	function initOgg(filename: String) {
-		compressedData = File.getBytes(filename);
+		var size = 0;
+		var data = kinc_file_contents(StringHelper.convert(filename), size);
+		if (data == null) {
+			throw "Could not load sound " + filename;
+		}
+		compressedData = @:privateAccess new haxe.io.Bytes(data, size);
 	}
 
 	public function new(filename: String) {
@@ -54,6 +58,10 @@ class Sound extends kha.Sound {
 
 	@:hlNative("kha", "kinc_sound_decode_vorbis") static function kinc_sound_decode_vorbis(data: hl.Bytes, length: Int, outSize: hl.Ref<Int>,
 			outChannels: hl.Ref<Int>, outSampleRate: hl.Ref<Int>, outLength: hl.Ref<Float>): Pointer {
+		return null;
+	}
+
+	@:hlNative("kha", "kinc_file_contents") static function kinc_file_contents(name: hl.Bytes, size: hl.Ref<Int>): Pointer {
 		return null;
 	}
 
