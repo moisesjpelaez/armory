@@ -80,6 +80,7 @@ async function compile(buildDir, name, icon, stackSize, options, dll = false) {
     }
     const objects = [];
     const jobs = [];
+    let started = 0;
     for (const file of project.files) {
         if (!/\.(c|cc|cpp|cxx)$/.test(file))
             continue;
@@ -89,7 +90,10 @@ async function compile(buildDir, name, icon, stackSize, options, dll = false) {
         const depfile = object + '.d';
         objects.push(object);
         if (!upToDate(object, depfile)) {
-            jobs.push(() => spawn(path.join(bin, cpp ? 'clang++.exe' : 'clang.exe'), ['-c', source, '-o', object, '-MMD', '-MF', depfile].concat(cpp ? cppFlags : cFlags)));
+            jobs.push(() => {
+                log.info('Compiling file ' + ++started + ' of ' + jobs.length + ' (' + path.basename(source) + ').');
+                return spawn(path.join(bin, cpp ? 'clang++.exe' : 'clang.exe'), ['-c', source, '-o', object, '-MMD', '-MF', depfile].concat(cpp ? cppFlags : cFlags));
+            });
         }
     }
     log.info('Compiling ' + jobs.length + ' of ' + objects.length + ' files with llvm-mingw.');

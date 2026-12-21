@@ -204,6 +204,7 @@ class HaxeCompiler {
         });
     }
     compile() {
+        log.info('Compiling Haxe code.');
         return new Promise((resolve, reject) => {
             this.runHaxe([this.hxml], (code) => {
                 if (code === 0) {

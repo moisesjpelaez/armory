@@ -226,6 +226,7 @@ export class HaxeCompiler {
 	}
 
 	compile(): Promise<void> {
+		log.info('Compiling Haxe code.');
 		return new Promise<void>((resolve, reject) => {
 			this.runHaxe([this.hxml], (code: number) => {
 				if (code === 0) {
