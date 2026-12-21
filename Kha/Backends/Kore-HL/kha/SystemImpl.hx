@@ -21,7 +21,7 @@ class SystemImpl {
 
 	public static function init(options: SystemOptions, callback: Window->Void): Void {
 		haxe.Log.trace = function(v: Dynamic, ?infos: haxe.PosInfos) {
-			var message = infos != null ? infos.className + ":" + infos.lineNumber + ": " + v : Std.string(v);
+			var message = haxe.Log.formatOutput(v, infos);
 			kinc_log(StringHelper.convert(message));
 		};
 		init_kore(StringHelper.convert(options.title), options.width, options.height, options.framebuffer.samplesPerPixel, options.framebuffer.verticalSync,
