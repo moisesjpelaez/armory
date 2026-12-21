@@ -1,6 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.close = exports.run = exports.api = void 0;
+exports.api = void 0;
+exports.run = run;
+exports.close = close;
 const child_process = require("child_process");
 const fs = require("fs-extra");
 const os = require("os");
@@ -308,7 +310,12 @@ async function exportKhaProject(options) {
         callback();
     }
     function writeResourcesJson(files) {
-        fs.outputFileSync(path.join(options.to, exporter.sysdir() + '-resources', 'files.json'), JSON.stringify({ files: files }, null, '\t'));
+        const filePath = path.join(options.to, exporter.sysdir() + '-resources', 'files.json');
+        const content = JSON.stringify({ files: files }, null, '\t');
+        // Prevent rewriting an unchanged `files.json`
+        if (fs.existsSync(filePath) && fs.readFileSync(filePath, 'utf8') === content)
+            return;
+        fs.outputFileSync(filePath, content);
     }
     let assetConverter = new AssetConverter_1.AssetConverter(exporter, options, project.assetMatchers);
     lastAssetConverter = assetConverter;
@@ -511,55 +518,6 @@ function runProject(exe, cwd) {
     });
 }
 exports.api = 2;
-function findKhaVersion(dir) {
-    let p = path.join(dir, '.git');
-    let hasGitInfo = false;
-    if (fs.existsSync(p)) {
-        let stat = fs.statSync(p);
-        hasGitInfo = stat.isDirectory();
-        // otherwise git might not utilize an in-place directory
-        if (!hasGitInfo) {
-            let contents = fs.readFileSync(p).toString('utf8', 0, 7);
-            hasGitInfo = contents === 'gitdir:';
-        }
-    }
-    if (hasGitInfo) {
-        let gitVersion = 'git-error';
-        try {
-            const output = child_process.spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', cwd: dir }).output;
-            for (const str of output) {
-                if (str != null && str.length > 0) {
-                    gitVersion = str.substr(0, 8);
-                    break;
-                }
-            }
-        }
-        catch (error) {
-        }
-        let gitStatus = 'git-error';
-        try {
-            const output = child_process.spawnSync('git', ['status', '--porcelain'], { encoding: 'utf8', cwd: dir }).output;
-            gitStatus = '';
-            for (const str of output) {
-                if (str != null && str.length > 0) {
-                    gitStatus = str.trim();
-                    break;
-                }
-            }
-        }
-        catch (error) {
-        }
-        if (gitStatus) {
-            return gitVersion + ', ' + gitStatus.replace(/\n/g, ',');
-        }
-        else {
-            return gitVersion;
-        }
-    }
-    else {
-        return '¯\\_(ツ)_/¯';
-    }
-}
 async function run(options, loglog) {
     if (options.silent) {
         log.silent();
@@ -579,7 +537,7 @@ async function run(options, loglog) {
     else {
         options.kha = path.resolve(options.kha);
     }
-    log.info('Using Kha (' + findKhaVersion(options.kha) + ') from ' + options.kha);
+    log.info('Using Kha from ' + options.kha);
     if (options.parallelAssetConversion === undefined) {
         options.parallelAssetConversion = 0;
     }
@@ -671,7 +629,6 @@ async function run(options, loglog) {
     }
     return name;
 }
-exports.run = run;
 function close() {
     if (lastAssetConverter)
         lastAssetConverter.close();
@@ -680,5 +637,4 @@ function close() {
     if (lastHaxeCompiler)
         lastHaxeCompiler.close();
 }
-exports.close = close;
 //# sourceMappingURL=main.js.map

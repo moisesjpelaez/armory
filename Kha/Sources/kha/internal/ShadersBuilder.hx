@@ -23,13 +23,23 @@ class ShadersBuilder {
 		// rebuild Shaders module whenever manifest file is changed
 		Context.registerModuleDependency(Context.getLocalModule(), manifestPath);
 
-		final time = FileSystem.stat(manifestPath).mtime.getTime();
+		final content = Json.parse(File.getContent(manifestPath));
+		final files: Array<Dynamic> = content.files;
+
+		// The shaders' bytes are embedded, so a changed shader rebuilds the module too
+		var time = FileSystem.stat(manifestPath).mtime.getTime();
+		for (file in files) {
+			if (file.type == "shader") {
+				for (filename in (file.files: Array<String>)) {
+					final shaderPath = AssetsBuilder.findResources() + filename;
+					Context.registerModuleDependency(Context.getLocalModule(), shaderPath);
+					time = Math.max(time, FileSystem.stat(shaderPath).mtime.getTime());
+				}
+			}
+		}
 		if (cache != null && time == cache.time) {
 			return cache.fields;
 		}
-
-		final content = Json.parse(File.getContent(manifestPath));
-		final files: Array<Dynamic> = content.files;
 		if (debug)
 			trace("invalidate Shaders");
 

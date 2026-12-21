@@ -2,7 +2,6 @@ import * as child_process from 'child_process';
 import * as fs from 'fs-extra';
 import * as os from 'os';
 import * as path from 'path';
-
 import {sys, sysdir} from './exec';
 import * as korepath from './korepath';
 import * as log from './log';
@@ -354,10 +353,11 @@ async function exportKhaProject(options: Options): Promise<string> {
 	}
 
 	function writeResourcesJson(files: AssetInfo[]) {
-		fs.outputFileSync(
-			path.join(options.to, exporter!.sysdir() + '-resources', 'files.json'),
-			JSON.stringify({ files: files }, null, '\t')
-		);
+		const filePath = path.join(options.to, exporter!.sysdir() + '-resources', 'files.json');
+		const content = JSON.stringify({ files: files }, null, '\t');
+		// Prevent rewriting an unchanged `files.json`
+		if (fs.existsSync(filePath) && fs.readFileSync(filePath, 'utf8') === content) return;
+		fs.outputFileSync(filePath, content);
 	}
 
 	let assetConverter = new AssetConverter(exporter, options, project.assetMatchers);
@@ -583,63 +583,6 @@ function runProject(exe: string, cwd: string): Promise<void> {
 
 export let api = 2;
 
-function findKhaVersion(dir: string): string {
-	let p = path.join(dir, '.git');
-	let hasGitInfo = false;
-
-	if (fs.existsSync(p)) {
-		let stat = fs.statSync(p);
-		hasGitInfo = stat.isDirectory();
-
-		// otherwise git might not utilize an in-place directory
-		if (!hasGitInfo) {
-			let contents = fs.readFileSync(p).toString('utf8', 0, 7);
-			hasGitInfo = contents === 'gitdir:';
-		}
-	}
-
-	if (hasGitInfo) {
-		let gitVersion = 'git-error';
-		try {
-			const output = child_process.spawnSync('git', ['rev-parse', 'HEAD'], {encoding: 'utf8', cwd: dir}).output;
-			for (const str of output) {
-				if (str != null && str.length > 0) {
-					gitVersion = str.substr(0, 8);
-					break;
-				}
-			}
-		}
-		catch (error) {
-
-		}
-
-		let gitStatus = 'git-error';
-		try {
-			const output = child_process.spawnSync('git', ['status', '--porcelain'], {encoding: 'utf8', cwd: dir}).output;
-			gitStatus = '';
-			for (const str of output) {
-				if (str != null && str.length > 0) {
-					gitStatus = str.trim();
-					break;
-				}
-			}
-		}
-		catch (error) {
-
-		}
-
-		if (gitStatus) {
-			return gitVersion + ', ' + gitStatus.replace(/\n/g, ',');
-		}
-		else {
-			return gitVersion;
-		}
-	}
-	else {
-		return '¯\\_(ツ)_/¯';
-	}
-}
-
 export async function run(options: Options, loglog: any): Promise<string> {
 	if (options.silent) {
 		log.silent();
@@ -661,7 +604,7 @@ export async function run(options: Options, loglog: any): Promise<string> {
 	else {
 		options.kha = path.resolve(options.kha);
 	}
-	log.info('Using Kha (' + findKhaVersion(options.kha) + ') from ' + options.kha);
+	log.info('Using Kha from ' + options.kha);
 
 	if (options.parallelAssetConversion === undefined) {
 		options.parallelAssetConversion = 0;
