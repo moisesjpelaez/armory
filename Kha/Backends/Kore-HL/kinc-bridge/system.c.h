@@ -13,7 +13,7 @@
 #include <hl.h>
 
 HL_PRIM void HL_NAME(kinc_log)(vbyte *v) {
-	kinc_log(KINC_LOG_LEVEL_INFO, (char *)v);
+	kinc_log(KINC_LOG_LEVEL_INFO, "%s", (char *)v);
 }
 
 HL_PRIM double HL_NAME(kinc_get_time)(void) {
