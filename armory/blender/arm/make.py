@@ -788,7 +788,7 @@ def build_success():
         elif wrd.arm_runtime == 'HashLink':
             path = arm.utils.get_fp_build() + '/debug/' + arm.utils.get_kha_target(state.target)
             os.chdir(path)
-            cmd = [path + '/' + arm.utils.safesrc(wrd.arm_project_name + '-' + wrd.arm_project_version) + ('.exe' if arm.utils.get_os() == 'win' else '')]
+            cmd = [path + '/' + arm.utils.safesrc(wrd.arm_project_name) + ('.exe' if arm.utils.get_os() == 'win' else '')]
         try:
             state.proc_play = run_proc(cmd, play_done)
         except Exception:
@@ -824,7 +824,7 @@ def build_success():
                 project_path = files_path
                 print('Compiled Windows application to ' + project_path)
         elif target_name.startswith('android'):
-            project_name = arm.utils.safesrc(wrd.arm_project_name + '-' + wrd.arm_project_version)
+            project_name = arm.utils.safesrc(wrd.arm_project_name)
             project_path = os.path.join(files_path + '-build', project_name)
             print('Exported Android Studio project to ' + project_path)
         else:
@@ -880,7 +880,7 @@ def build_success():
 
         # Windows After Publish
         if target_name.startswith('windows') and wrd.arm_project_win_build == 'compile_and_run':
-            exe = os.path.join(files_path, arm.utils.safesrc(wrd.arm_project_name + '-' + wrd.arm_project_version) + '.exe')
+            exe = os.path.join(files_path, arm.utils.safesrc(wrd.arm_project_name) + '.exe')
             print('Running ' + exe)
             subprocess.Popen([exe], cwd=files_path)
 
@@ -894,7 +894,7 @@ def done_gradlew_build():
 
         wrd = bpy.data.worlds['Arm']
         path_apk = os.path.join(arm.utils.get_fp_build(), arm.utils.get_kha_target(state.target))
-        project_name = arm.utils.safesrc(wrd.arm_project_name +'-'+ wrd.arm_project_version)
+        project_name = arm.utils.safesrc(wrd.arm_project_name)
         path_apk = os.path.join(path_apk + '-build', project_name, 'app', 'build', 'outputs', 'apk', 'debug')
 
         print("\nBuild APK to " + path_apk)

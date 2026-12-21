@@ -180,7 +180,7 @@ def write_khafilejs(is_play, export_physics: bool, export_navigation: bool, expo
     with open('khafile.js', 'w', encoding="utf-8") as khafile:
         khafile.write(
 """// Auto-generated
-let project = new Project('""" + arm.utils.safesrc(wrd.arm_project_name + '-' + wrd.arm_project_version) + """');
+let project = new Project('""" + arm.utils.safesrc(wrd.arm_project_name) + """');
 
 """)
         # Add library hook assets

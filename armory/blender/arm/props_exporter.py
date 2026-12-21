@@ -383,7 +383,7 @@ class ArmExporterGpuProfileButton(bpy.types.Operator):
         pbin = ''
         base = arm.utils.get_fp_build()
         wrd = bpy.data.worlds['Arm']
-        name = arm.utils.safesrc(wrd.arm_project_name + '-' + wrd.arm_project_version)
+        name = arm.utils.safesrc(wrd.arm_project_name)
         ext1 = '/windows-hl/' + name + '.exe'
         ext2 = '/linux-hl/' + name
         if os.path.exists(base + ext1):
