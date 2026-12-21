@@ -38,6 +38,30 @@ function safeName(name: string): string {
 	return name.replace(/[^A-z0-9\-\_]/g, '-');
 }
 
+// Splits Haxe's modules into one unit per core, so they compile in parallel.
+// An unchanged unit keeps its timestamp and is not compiled again.
+function writeHaxeUnits(buildDir: string) {
+	const modules: string[] = fs.readJsonSync(path.join(buildDir, 'hlc.json')).files.filter((file: string) => file !== 'sources.c');
+	const count = Math.min(os.cpus().length, modules.length);
+	const dir = path.join(buildDir, 'kore_units');
+	fs.ensureDirSync(dir);
+	const units: string[] = [];
+	for (let i = 0; i < count; ++i) {
+		const unit = 'haxe_' + i + '.c';
+		const content = modules.filter((module, j) => j % count === i).map(module => '#include <' + module + '>\n').join('');
+		const file = path.join(dir, unit);
+		if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== content) {
+			fs.writeFileSync(file, content);
+		}
+		units.push(unit);
+	}
+	for (const file of fs.readdirSync(dir)) {
+		if (units.indexOf(file) < 0) {
+			fs.removeSync(path.join(dir, file));
+		}
+	}
+}
+
 function createKorefile(name: string, exporter: KhaExporter, options: Options, targetOptions: any, libraries: Library[], cdefines: string[], cflags: string[], cppflags: string[], stackSize: number, version: string, id: string, icon: string): string {
 	let out = '';
 	out += 'let fs = require(\'fs\');\n';
@@ -167,6 +191,7 @@ async function exportProjectFiles(name: string, resourceDir: string, options: Op
 	if (options.haxe !== '' && korehl && !options.noproject && !options.jit) {
 		fs.copySync(path.join(__dirname, '..', 'Data', 'hl', 'kore_sources.c'), path.join(buildDir, 'kore_sources.c'), { overwrite: true });
 		fs.copySync(path.join(__dirname, '..', 'Data', 'hl', 'kfile.js'), path.join(buildDir, 'kfile.js'), { overwrite: true });
+		writeHaxeUnits(buildDir);
 		fs.writeFileSync(path.join(options.to, 'kfile.js'), createKorefile(name, exporter, options, targetOptions, libraries, cdefines, cflags, cppflags, stackSize, version, id, icon));
 
 		try {
