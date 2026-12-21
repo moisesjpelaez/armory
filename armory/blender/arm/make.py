@@ -565,7 +565,8 @@ def compile(assets_only=False):
         else:
             cmd.append(arm.utils.build_dir())
 
-        if not wrd.arm_verbose_output:
+        # Publish builds always show khamake's progress
+        if not wrd.arm_verbose_output and not state.is_publish:
             cmd.append("--quiet")
 
         # Project needs to be compiled at least once before assets only builds
