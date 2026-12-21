@@ -6,10 +6,6 @@ abstract ByteBuffer(Pointer) from Pointer to Pointer {
 	}
 
 	public static function create(length: Int): ByteBuffer {
-		var bytes = new hl.Bytes(length);
-		bytes.fill(0, length, 0);
-		return new ByteBuffer(bytes);
+		return new ByteBuffer(new hl.Bytes(length));
 	}
-
-	public function free() {}
 }
