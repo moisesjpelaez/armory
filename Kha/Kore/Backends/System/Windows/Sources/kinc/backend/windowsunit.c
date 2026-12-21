@@ -123,4 +123,5 @@ enum tagPOINTER_INPUT_TYPE {
 #include "http.c.h"
 #include "mouse.c.h"
 #include "system.c.h"
+#include "video.c.h"
 #include "window.c.h"

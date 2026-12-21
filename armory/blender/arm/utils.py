@@ -169,21 +169,6 @@ def get_os_is_windows() -> bool:
     return get_os() == 'win'
 
 
-def get_os_is_windows_64() -> bool:
-    if platform.machine().endswith('64'):
-        return True
-    # Checks if Python (32 bit) is running on Windows (64 bit)
-    if 'PROCESSOR_ARCHITEW6432' in os.environ:
-        return True
-    if os.environ['PROCESSOR_ARCHITECTURE'].endswith('64'):
-        return True
-    if 'PROGRAMFILES(X86)' in os.environ:
-        if os.environ['PROGRAMW6432'] is not None:
-            return True
-    else:
-        return False
-
-
 def get_gapi():
     wrd = bpy.data.worlds['Arm']
     if state.is_export:

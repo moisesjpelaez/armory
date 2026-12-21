@@ -12,7 +12,6 @@ const VrApi_1 = require("./VrApi");
 const RayTraceApi_1 = require("./RayTraceApi");
 const Options_1 = require("./Options");
 const Platform_1 = require("./Platform");
-const VisualStudioVersion_1 = require("./VisualStudioVersion");
 let defaultTarget;
 if (os.platform() === 'linux') {
     defaultTarget = Platform_1.Platform.Linux;
@@ -93,13 +92,6 @@ let options = [
         description: 'Audio api to use. Possible parameters are directsound and wasapi.',
         value: true,
         default: AudioApi_1.AudioApi.Default
-    },
-    {
-        full: 'visualstudio',
-        short: 'v',
-        description: 'Version of Visual Studio to use. Possible parameters are vs2010, vs2012, vs2013, vs2015, vs2017, vs2019, vs2022 and vs2026.',
-        value: true,
-        default: VisualStudioVersion_1.VisualStudioVersion.VS2026
     },
     {
         full: 'kha',

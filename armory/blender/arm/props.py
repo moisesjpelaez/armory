@@ -1,7 +1,6 @@
 import bpy
 from bpy.props import *
 import re
-import multiprocessing
 
 import arm.assets as assets
 import arm.logicnode.replacement
@@ -9,7 +8,6 @@ import arm.logicnode.tree_variables
 import arm.make
 import arm.nodes_logic
 import arm.utils
-import arm.utils_vs
 
 if arm.is_reload(__name__):
     assets = arm.reload_module(assets)
@@ -18,7 +16,6 @@ if arm.is_reload(__name__):
     arm.make = arm.reload_module(arm.make)
     arm.nodes_logic = arm.reload_module(arm.nodes_logic)
     arm.utils = arm.reload_module(arm.utils)
-    arm.utils_vs = arm.reload_module(arm.utils_vs)
 else:
     arm.enable_reload(__name__)
 
@@ -105,33 +102,6 @@ def set_android_build_apk(self, value):
         wrd.arm_project_android_copy_apk = False
         wrd.arm_project_android_run_avd = False
 
-def get_win_build_arch(self):
-    if self.get('arm_project_win_build_arch', -1) == -1:
-        if arm.utils.get_os_is_windows_64():
-            return 0
-        else:
-            return 1
-    else:
-        return self.get('arm_project_win_build_arch', 'x64')
-
-def set_win_build_arch(self, value):
-    self['arm_project_win_build_arch'] = value
-
-def set_win_build(self, value):
-    if arm.utils.get_os_is_windows():
-        self['arm_project_win_build'] = value
-    else:
-        self['arm_project_win_build'] = 0
-    if (self['arm_project_win_build'] == 0) or (self['arm_project_win_build'] == 1):
-        wrd = bpy.data.worlds['Arm']
-        wrd.arm_project_win_build_open = False
-
-def get_win_build(self):
-    if arm.utils.get_os_is_windows():
-        return self.get('arm_project_win_build', 0)
-    else:
-        return 0
-
 def init_properties():
     global arm_version
     bpy.types.World.arm_recompile = BoolProperty(name="Recompile", description="Recompile sources on next play", default=True)
@@ -162,34 +132,16 @@ def init_properties():
     bpy.types.World.arm_project_html5_copy = BoolProperty(name="Copy Files To Specified Folder", description="Copy files to the folder specified in the settings after publish", default=False, update=assets.invalidate_compiler_cache, set=set_project_html5_copy, get=get_project_html5_copy)
     bpy.types.World.arm_project_html5_start_browser = BoolProperty(name="Run Browser After Copy", description="Run browser after copy", default=False, update=assets.invalidate_compiler_cache, set=set_project_html5_start_browser, get=get_project_html5_start_browser)
     bpy.types.World.arm_project_html5_popupmenu_in_browser = BoolProperty(name="Disable Browser Context Menu", description="Disable the browser context menu for the canvas element on the page", default=False, update=assets.invalidate_compiler_cache)
-    # Windows Settings
-    bpy.types.World.arm_project_win_list_vs = EnumProperty(
-        items=arm.utils_vs.supported_versions,
-        name="Visual Studio Version", default='18', update=assets.invalidate_compiler_cache)
+    # Windows Settings, item numbers match older .blend files
     bpy.types.World.arm_project_win_build = EnumProperty(
-        items=[('nothing', 'Nothing', 'Nothing'),
-               ('open', 'Open in Visual Studio', 'Open in Visual Studio'),
-               ('compile', 'Compile', 'Compile the application'),
-               ('compile_and_run', 'Compile and Run', 'Compile and run the application')],
+        items=[('nothing', 'Nothing', 'Nothing', 0),
+               ('compile', 'Compile', 'Compile the application', 2),
+               ('compile_and_run', 'Compile and Run', 'Compile and run the application', 3)],
         name="Action After Publishing", update=assets.invalidate_compiler_cache)
     bpy.types.World.arm_project_win_build_mode = EnumProperty(
         items=[('Debug', 'Debug', 'Debug'),
                ('Release', 'Release', 'Release')],
-        name="Mode", default='Debug', update=assets.invalidate_compiler_cache)
-    bpy.types.World.arm_project_win_build_arch = EnumProperty(
-        items=[('x64', 'x64', 'x64'),
-               ('x86', 'x86', 'x86')],
-        name="Architecture", update=assets.invalidate_compiler_cache)
-    bpy.types.World.arm_project_win_build_log = EnumProperty(
-        items=[('Summary', 'Summary', 'Show the error and warning summary at the end'),
-               ('NoSummary', 'No Summary', 'Don\'t show the error and warning summary at the end'),
-               ('WarningsAndErrorsOnly', 'Warnings and Errors Only', 'Show only warnings and errors'),
-               ('WarningsOnly', 'Warnings Only', 'Show only warnings'),
-               ('ErrorsOnly', 'Errors Only', 'Show only errors')],
-        name="Compile Log Parameter", update=assets.invalidate_compiler_cache,
-        default="Summary")
-    bpy.types.World.arm_project_win_build_cpu = IntProperty(name="CPU Count", description="Specifies the maximum number of concurrent processes to use when building", default=1, min=1, max=multiprocessing.cpu_count())
-    bpy.types.World.arm_project_win_build_open = BoolProperty(name="Open Build Directory", description="Open the build directory after successfully assemble", default=False)
+        name="Mode", default='Release', update=assets.invalidate_compiler_cache)
 
     if bpy.app.version >= (4, 5, 0):
         bpy.types.World.arm_project_icon = StringProperty(name="Icon (PNG)", description="Exported project icon, must be a PNG image", default="", subtype="FILE_PATH", update=assets.invalidate_compiler_cache, options={'PATH_SUPPORTS_BLEND_RELATIVE'})

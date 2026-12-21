@@ -10,7 +10,6 @@ export class Options {
 	graphics: string;
 	arch: string;
 	audio: string;
-	visualstudio: string;
 	kha: string;
 	haxe: string;
 	nohaxe: boolean;

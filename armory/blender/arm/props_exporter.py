@@ -10,12 +10,10 @@ from bpy.props import *
 
 import arm.assets as assets
 import arm.utils
-import arm.utils_vs
 
 if arm.is_reload(__name__):
     assets = arm.reload_module(assets)
     arm.utils = arm.reload_module(arm.utils)
-    arm.utils_vs = arm.reload_module(arm.utils_vs)
 else:
     arm.enable_reload(__name__)
 
@@ -367,8 +365,6 @@ class ArmExporterSpecialsMenu(bpy.types.Menu):
         layout = self.layout
         layout.operator("arm.exporter_open_folder")
         layout.operator("arm.exporter_gpuprofile")
-        if arm.utils.get_os_is_windows():
-            layout.operator("arm.exporter_open_vs")
 
 
 class ArmoryExporterOpenFolderButton(bpy.types.Operator):
@@ -411,45 +407,6 @@ class ArmExporterGpuProfileButton(bpy.types.Operator):
         return{'FINISHED'}
 
 
-class ARM_OT_ExporterOpenVS(bpy.types.Operator):
-    """Open the generated project in Visual Studio, if installed"""
-    bl_idname = 'arm.exporter_open_vs'
-    bl_label = 'Open in Visual Studio'
-
-    @classmethod
-    def poll(cls, context):
-        if not arm.utils.get_os_is_windows():
-            cls.poll_message_set('This operator is only supported on Windows')
-            return False
-
-        wrd = bpy.data.worlds['Arm']
-        if len(wrd.arm_exporterlist) == 0:
-            cls.poll_message_set('No export configuration exists')
-            return False
-
-        if wrd.arm_exporterlist[wrd.arm_exporterlist_index].arm_project_target != 'windows-hl':
-            cls.poll_message_set('This operator only works with the Windows (C) target')
-            return False
-
-        return True
-
-    def execute(self, context):
-        version_major, version_min_full, err = arm.utils_vs.fetch_project_version()
-        if err is not None:
-            if err == 'err_file_not_found':
-                self.report({'ERROR'}, 'Publish project using Windows (C) target first')
-            elif err.startswith('err_invalid_version'):
-                self.report({'ERROR'}, 'Could not parse Visual Studio version, check console for details')
-            return {'CANCELLED'}
-
-        success = arm.utils_vs.open_project_in_vs(version_major, version_min_full)
-        if not success:
-            self.report({'ERROR'}, 'Could not open the project in Visual Studio, check console for details')
-            return {'CANCELLED'}
-
-        return{'FINISHED'}
-
-
 __REG_CLASSES = (
     ArmExporterListItem,
     ArmExporterAndroidPermissionListItem,
@@ -466,8 +423,7 @@ __REG_CLASSES = (
     ArmExporter_AndroidAbiListDeleteItem,
     ArmExporterSpecialsMenu,
     ArmExporterGpuProfileButton,
-    ArmoryExporterOpenFolderButton,
-    ARM_OT_ExporterOpenVS
+    ArmoryExporterOpenFolderButton
 )
 __reg_classes, __unreg_classes = bpy.utils.register_classes_factory(__REG_CLASSES)
 

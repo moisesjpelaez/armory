@@ -37,8 +37,10 @@ function findIcon(icon: string, from: string, options: any) {
 	else return path.join(options.kha, 'Kore', 'Tools', exec.sysdir(), 'icon.png');
 }
 
-export function exportIco(icon: string, to: string, from: string, options: any) {
-	run(options.kraffiti, findIcon(icon, from.toString(), options), to.toString(), 0, 0, 'ico', undefined, false, function () { });
+export function exportIco(icon: string, to: string, from: string, options: any): Promise<void> {
+	return new Promise<void>((resolve) => {
+		run(options.kraffiti, findIcon(icon, from.toString(), options), to.toString(), 0, 0, 'ico', undefined, false, resolve);
+	});
 }
 
 export function exportIcns(icon: string, to: string, from: string, options: any) {

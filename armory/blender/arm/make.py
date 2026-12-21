@@ -30,7 +30,6 @@ import arm.make_renderpath as make_renderpath
 import arm.make_state as state
 import arm.make_world as make_world
 import arm.utils
-import arm.utils_vs
 import arm.write_data as write_data
 
 if arm.is_reload(__name__):
@@ -46,7 +45,6 @@ if arm.is_reload(__name__):
     state = arm.reload_module(state)
     make_world = arm.reload_module(make_world)
     arm.utils = arm.reload_module(arm.utils)
-    arm.utils_vs = arm.reload_module(arm.utils_vs)
     write_data = arm.reload_module(write_data)
 else:
     arm.enable_reload(__name__)
@@ -521,6 +519,10 @@ def compile(assets_only=False):
             cmd.append(kha_target_name)
         if state.is_play and kha_target_name == 'windows-hl':
             cmd.append('--jit')
+        elif state.is_publish and kha_target_name == 'windows-hl' and wrd.arm_project_win_build != 'nothing':
+            cmd.append('--compile')
+            if wrd.arm_project_win_build_mode == 'Debug':
+                cmd.append('--debug')
         ffmpeg_path = arm.utils.get_ffmpeg_path()
         if ffmpeg_path not in (None, ''):
             cmd.append('--ffmpeg')
@@ -529,10 +531,6 @@ def compile(assets_only=False):
         state.export_gapi = arm.utils.get_gapi()
         cmd.append('-g')
         cmd.append(state.export_gapi)
-        # Windows - Set Visual Studio Version
-        if state.target.startswith('windows'):
-            cmd.append('--visualstudio')
-            cmd.append(arm.utils_vs.version_to_khamake_id[wrd.arm_project_win_list_vs])
 
         if arm.utils.get_legacy_shaders() or 'ios' in state.target:
             if 'html5' in state.target or 'ios' in state.target:
@@ -935,9 +933,12 @@ def build_success():
             project_path = files_path + '-build'
             print('Exported XCode project to ' + project_path)
         elif target_name.startswith('windows'):
-            project_path = files_path + '-build'
-            vs_info = arm.utils_vs.get_supported_version(wrd.arm_project_win_list_vs)
-            print(f'Exported {vs_info["name"]} project to {project_path}')
+            if wrd.arm_project_win_build == 'nothing':
+                project_path = files_path + '-build'
+                print('Exported C sources to ' + project_path)
+            else:
+                project_path = files_path
+                print('Compiled Windows application to ' + project_path)
         elif target_name.startswith('android'):
             project_name = arm.utils.safesrc(wrd.arm_project_name + '-' + wrd.arm_project_version)
             project_path = os.path.join(files_path + '-build', project_name)
@@ -997,25 +998,10 @@ def build_success():
                     webbrowser.open(link_html5_app)
 
         # Windows After Publish
-        if target_name.startswith('windows') and wrd.arm_project_win_build != 'nothing' and arm.utils.get_os_is_windows():
-            project_name = arm.utils.safesrc(wrd.arm_project_name + '-' + wrd.arm_project_version)
-
-            # Open in Visual Studio
-            if wrd.arm_project_win_build == 'open':
-                print('\nOpening in Visual Studio: ' + arm.utils_vs.get_sln_path())
-                _ = arm.utils_vs.open_project_in_vs(wrd.arm_project_win_list_vs)
-
-            # Compile
-            elif wrd.arm_project_win_build.startswith('compile'):
-                if wrd.arm_project_win_build == 'compile':
-                    print('\nCompiling project ' + arm.utils_vs.get_vcxproj_path())
-                elif wrd.arm_project_win_build == 'compile_and_run':
-                    print('\nCompiling and running project ' + arm.utils_vs.get_vcxproj_path())
-
-                success = arm.utils_vs.enable_vsvars_env(wrd.arm_project_win_list_vs, done_vs_vars)
-                if not success:
-                    state.redraw_ui = True
-                    log.error('Compile failed, check console')
+        if target_name.startswith('windows') and wrd.arm_project_win_build == 'compile_and_run':
+            exe = os.path.join(files_path, arm.utils.safesrc(wrd.arm_project_name + '-' + wrd.arm_project_version) + '.exe')
+            print('Running ' + exe)
+            subprocess.Popen([exe], cwd=files_path)
 
 
 def done_gradlew_build():
@@ -1073,63 +1059,6 @@ def run_android_emulators(avd_name):
     else:
         print('Update List Emulators Warning: File "'+ path_file +'" not found. Check that the variable ANDROID_SDK_ROOT is correct in environment variables or in "Android SDK Path" setting: \n- If you specify an environment variable ANDROID_SDK_ROOT, then you need to restart Blender;\n- If you specify the setting "Android SDK Path", then repeat operation "Publish"')
 
-
-def done_vs_vars():
-    if state.proc_publish_build is None:
-        return
-
-    result = state.proc_publish_build.poll()
-    if result == 0:
-        state.proc_publish_build = None
-
-        wrd = bpy.data.worlds['Arm']
-        success = arm.utils_vs.compile_in_vs(wrd.arm_project_win_list_vs, done_vs_build)
-        if not success:
-            state.proc_publish_build = None
-            state.redraw_ui = True
-            log.error('Compile failed, check console')
-    else:
-        state.proc_publish_build = None
-        state.redraw_ui = True
-        log.error('Compile failed, check console')
-
-
-def done_vs_build():
-    if state.proc_publish_build is None:
-        return
-
-    result = state.proc_publish_build.poll()
-    if result == 0:
-        state.proc_publish_build = None
-
-        wrd = bpy.data.worlds['Arm']
-        project_path = os.path.join(arm.utils.get_fp_build(), arm.utils.get_kha_target(state.target)) + '-build'
-        if wrd.arm_project_win_build_arch == 'x64':
-            path = os.path.join(project_path, 'x64', wrd.arm_project_win_build_mode)
-        else:
-            path = os.path.join(project_path, wrd.arm_project_win_build_mode)
-        print('\nCompilation completed in ' + path)
-        # Run
-        if wrd.arm_project_win_build == 'compile_and_run':
-            # Copying the executable file
-            res_path = os.path.join(arm.utils.get_fp_build(), arm.utils.get_kha_target(state.target))
-            file_name = arm.utils.safesrc(wrd.arm_project_name +'-'+ wrd.arm_project_version) + '.exe'
-            print('\nCopy the executable file from ' + path + ' to ' + res_path)
-            shutil.copyfile(os.path.join(path, file_name), os.path.join(res_path, file_name))
-            path = res_path
-            # Run project
-            cmd = os.path.join('"' + res_path, file_name + '"')
-            print('Run the executable file to ' + cmd)
-            os.chdir(res_path) # set work folder
-            subprocess.Popen(cmd, shell=True)
-        # Open Build Directory
-        if wrd.arm_project_win_build_open:
-            arm.utils.open_folder(path)
-        state.redraw_ui = True
-    else:
-        state.proc_publish_build = None
-        state.redraw_ui = True
-        log.error('Compile failed, check console')
 
 def clean():
     os.chdir(arm.utils.get_fp())

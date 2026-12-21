@@ -25,8 +25,7 @@
 #define KINC_INLINE static __attribute__((always_inline)) inline
 #endif
 
-#ifdef _MSC_VER
-#define KINC_MICROSOFT
+#ifdef _WIN32
 #define KINC_MICROSOFT
 #endif
 

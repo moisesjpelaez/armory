@@ -31,8 +31,9 @@ else {
 
 	project.addDefine('LIBHL_STATIC');
 	project.addDefine('PCRE2_CODE_UNIT_WIDTH=16');
+	project.addDefine('PCRE2_STATIC');
 	project.addDefine('HAVE_CONFIG_H');
-	project.addDefine('MBEDTLS_USER_CONFIG_FILE="mbedtls_user_config.h"');
+	project.addDefine('MBEDTLS_USER_CONFIG_FILE=<mbedtls_user_config.h>');
 
 	if (platform === Platform.Windows) {
 		project.addDefine('_WINSOCK_DEPRECATED_NO_WARNINGS');
@@ -40,6 +41,7 @@ else {
 		project.addLib('winmm');
 		project.addLib('Crypt32'); // SSL
 		project.addLib('bcrypt'); // SSL
+		project.addLib('dbghelp'); // Stack traces
 	}
 }
 

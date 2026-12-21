@@ -18,6 +18,7 @@ const KoreHLExporter_1 = require("./Exporters/KoreHLExporter");
 const KromExporter_1 = require("./Exporters/KromExporter");
 const HaxeProject_1 = require("./HaxeProject");
 const Icon = require("./Icon");
+const LlvmMingw = require("./LlvmMingw");
 let lastAssetConverter;
 let lastShaderCompiler;
 let lastHaxeCompiler;
@@ -140,8 +141,9 @@ async function exportProjectFiles(name, resourceDir, options, exporter, korehl, 
         fs.copySync(path.join(__dirname, '..', 'Data', 'hl', 'kfile.js'), path.join(buildDir, 'kfile.js'), { overwrite: true });
         fs.writeFileSync(path.join(options.to, 'kfile.js'), createKorefile(name, exporter, options, targetOptions, libraries, cdefines, cflags, cppflags, stackSize, version, id, icon));
         try {
+            const windows = options.target === Platform_1.Platform.Windows;
             const kmakeOptions = ['--from', options.from, '--to', buildDir, '--kfile', path.resolve(options.to, 'kfile.js'), '-t', koreplatform(options.target), '--noshaders',
-                '--graphics', options.graphics, '--arch', options.arch, '--audio', options.audio, '--vr', options.vr, '-v', options.visualstudio
+                '--graphics', options.graphics, '--arch', options.arch, '--audio', options.audio, '--vr', options.vr
             ];
             if (options.nosigning) {
                 kmakeOptions.push('--nosigning');
@@ -149,13 +151,24 @@ async function exportProjectFiles(name, resourceDir, options, exporter, korehl, 
             if (options.debug) {
                 kmakeOptions.push('--debug');
             }
-            if (options.run) {
-                kmakeOptions.push('--run');
+            if (windows) {
+                kmakeOptions.push('--json');
             }
-            if (options.compile) {
-                kmakeOptions.push('--compile');
+            else {
+                if (options.run) {
+                    kmakeOptions.push('--run');
+                }
+                if (options.compile) {
+                    kmakeOptions.push('--compile');
+                }
             }
             await runKmake(kmakeOptions);
+            if (windows && options.compile) {
+                const exe = await LlvmMingw.compile(buildDir, name, icon, stackSize, options);
+                if (options.run) {
+                    await runProject(exe, path.dirname(exe));
+                }
+            }
             for (let callback of ProjectFile_1.Callbacks.postCppCompilation) {
                 callback();
             }
@@ -463,10 +476,10 @@ async function exportProject(options) {
         return 'Unknown';
     }
 }
-function runProject(options, name) {
+function runProject(exe, cwd) {
     return new Promise((resolve, reject) => {
         log.info('Running...');
-        let run = child_process.spawn(path.join(process.cwd(), options.to, 'linux-build', name), [], { cwd: path.join(process.cwd(), options.to, 'linux') });
+        let run = child_process.spawn(exe, [], { cwd: cwd });
         run.stdout.on('data', function (data) {
             log.info(data.toString());
         });
@@ -634,7 +647,7 @@ async function run(options, loglog) {
         callback();
     }
     if (options.target === Platform_1.Platform.Linux && options.run) {
-        await runProject(options, name);
+        await runProject(path.join(process.cwd(), options.to, 'linux-build', name), path.join(process.cwd(), options.to, 'linux'));
     }
     return name;
 }

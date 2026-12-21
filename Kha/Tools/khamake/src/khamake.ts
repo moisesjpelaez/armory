@@ -12,7 +12,6 @@ import {VrApi} from './VrApi';
 import {RayTraceApi} from './RayTraceApi';
 import {Options} from './Options';
 import {Platform} from './Platform';
-import {VisualStudioVersion} from './VisualStudioVersion';
 
 let defaultTarget: string;
 if (os.platform() === 'linux') {
@@ -95,13 +94,6 @@ let options: Array<any> = [
 		description: 'Audio api to use. Possible parameters are directsound and wasapi.',
 		value: true,
 		default: AudioApi.Default
-	},
-	{
-		full: 'visualstudio',
-		short: 'v',
-		description: 'Version of Visual Studio to use. Possible parameters are vs2010, vs2012, vs2013, vs2015, vs2017, vs2019, vs2022 and vs2026.',
-		value: true,
-		default: VisualStudioVersion.VS2026
 	},
 	{
 		full: 'kha',
