@@ -63,12 +63,15 @@
 
 struct dx_context dx_ctx = {0};
 
-static uint8_t vertexConstants[1024 * 4];
-static uint8_t fragmentConstants[1024 * 4];
-static uint8_t geometryConstants[1024 * 4];
-static uint8_t tessControlConstants[1024 * 4];
-static uint8_t tessEvalConstants[1024 * 4];
-static uint8_t computeConstants[1024 * 4];
+// The largest constant buffer Direct3D 11 allows (4096 float4s), so any shader's constants fit
+#define CONSTANTS_SIZE (D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT * 16)
+
+static uint8_t vertexConstants[CONSTANTS_SIZE];
+static uint8_t fragmentConstants[CONSTANTS_SIZE];
+static uint8_t geometryConstants[CONSTANTS_SIZE];
+static uint8_t tessControlConstants[CONSTANTS_SIZE];
+static uint8_t tessEvalConstants[CONSTANTS_SIZE];
+static uint8_t computeConstants[CONSTANTS_SIZE];
 
 static D3D11_COMPARISON_FUNC get_comparison(kinc_g4_compare_mode_t compare) {
 	switch (compare) {
