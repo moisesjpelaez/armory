@@ -2740,23 +2740,6 @@ def draw_conditional_prop(layout: bpy.types.UILayout, heading: str, data: bpy.ty
     sub.prop(data, prop_value, expand=True)
 
 
-def draw_error_box(layout: bpy.types.UILayout, text: str) -> bpy.types.UILayout:
-    """Draw an error box in the given UILayout and return it for
-    further optional modification. The text is wrapped automatically
-    according to the current region's width.
-    """
-    textwrap_width = max(0, int((bpy.context.region.width - 25) / 6))
-    lines = textwrap.wrap(text, width=textwrap_width, break_long_words=True)
-
-    box = layout.box()
-    col = box.column(align=True)
-    col.alert = True
-    for idx, line in enumerate(lines):
-        col.label(text=line, icon='ERROR' if idx == 0 else 'BLANK1')
-
-    return box
-
-
 def draw_multiline_with_icon(layout: bpy.types.UILayout, layout_width_px: int, icon: str, text: str) -> bpy.types.UILayout:
     """Draw a multiline string with an icon in the given UILayout
     and return it for further optional modification.
