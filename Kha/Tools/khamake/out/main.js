@@ -15,7 +15,6 @@ const ShaderCompiler_1 = require("./ShaderCompiler");
 const DebugHtml5Exporter_1 = require("./Exporters/DebugHtml5Exporter");
 const Html5Exporter_1 = require("./Exporters/Html5Exporter");
 const KoreHLExporter_1 = require("./Exporters/KoreHLExporter");
-const KromExporter_1 = require("./Exporters/KromExporter");
 const HaxeProject_1 = require("./HaxeProject");
 const Icon = require("./Icon");
 const LlvmMingw = require("./LlvmMingw");
@@ -243,9 +242,6 @@ async function exportKhaProject(options) {
     if (customTarget)
         baseTarget = customTarget.baseTarget;
     switch (baseTarget) {
-        case Platform_1.Platform.Krom:
-            exporter = new KromExporter_1.KromExporter(options);
-            break;
         case Platform_1.Platform.HTML5:
             exporter = new Html5Exporter_1.Html5Exporter(options);
             break;

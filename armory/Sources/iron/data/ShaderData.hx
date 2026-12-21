@@ -15,7 +15,6 @@ import kha.graphics4.MipMapFilter;
 import kha.graphics4.VertexShader;
 import kha.graphics4.FragmentShader;
 import kha.graphics4.TextureFormat;
-import kha.graphics4.DepthStencilFormat;
 import iron.data.SceneFormat;
 using StringTools;
 
@@ -25,11 +24,6 @@ class ShaderData {
 	public var nextPass: String;
 	public var raw: TShaderData;
 	public var contexts: Array<ShaderContext> = [];
-
-	#if (arm_noembed && kha_krom)
-	public static var shaderPath = "../krom-resources/";
-	public static inline var shaderExt = #if kha_vulkan ".spirv" #elseif (krom_android || krom_wasm) ".essl" #elseif kha_opengl ".glsl" #elseif kha_metal ".metal" #else ".d3d11" #end ;
-	#end
 
 	public function new(raw: TShaderData, done: ShaderData->Void, overrideContext: TShaderOverride = null) {
 		this.raw = raw;
@@ -142,13 +136,6 @@ class ShaderContext {
 			for (i in 0...raw.color_attachments.length) pipeState.colorAttachments[i] = getTextureFormat(raw.color_attachments[i]);
 		}
 
-		// Depth attachment format
-		if (raw.depth_attachment != null) {
-			#if (krom_windows || krom_linux || krom_darwin || krom_android || krom_ios)
-			pipeState.depthStencilAttachment = getDepthStencilFormat(raw.depth_attachment);
-			#end
-		}
-
 		// Conservative raster for voxelization
 		if (raw.conservative_raster != null) pipeState.conservativeRasterization = raw.conservative_raster;
 
@@ -157,45 +144,11 @@ class ShaderContext {
 			pipeState.vertexShader = VertexShader.fromSource(raw.vertex_shader);
 			pipeState.fragmentShader = FragmentShader.fromSource(raw.fragment_shader);
 
-			#if kha_krom
-			// Shader compile error
-			if (pipeState.vertexShader.shader == null || pipeState.fragmentShader.shader == null) {
-				done(null);
-				return;
-			}
-			#end
-
 			finishCompile(done);
 		}
 		else {
 
-			#if (arm_noembed && kha_krom) // Load shaders manually
-
-			var shadersLoaded = 0;
-			var numShaders = 2;
-			if (raw.geometry_shader != null) numShaders++;
-			if (raw.tesscontrol_shader != null) numShaders++;
-			if (raw.tesseval_shader != null) numShaders++;
-
-			function loadShader(file: String, type: Int) {
-				var path = ShaderData.shaderPath + file + ShaderData.shaderExt;
-				Data.getBlob(path, function(b: kha.Blob) {
-					if (type == 0) pipeState.vertexShader = new VertexShader([b], [file]);
-					else if (type == 1) pipeState.fragmentShader = new FragmentShader([b], [file]);
-					else if (type == 2) pipeState.geometryShader = new kha.graphics4.GeometryShader([b], [file]);
-					else if (type == 3) pipeState.tessellationControlShader = new kha.graphics4.TessellationControlShader([b], [file]);
-					else if (type == 4) pipeState.tessellationEvaluationShader = new kha.graphics4.TessellationEvaluationShader([b], [file]);
-					shadersLoaded++;
-					if (shadersLoaded >= numShaders) finishCompile(done);
-				});
-			}
-			loadShader(raw.vertex_shader, 0);
-			loadShader(raw.fragment_shader, 1);
-			if (raw.geometry_shader != null) loadShader(raw.geometry_shader, 2);
-			if (raw.tesscontrol_shader != null) loadShader(raw.tesscontrol_shader, 3);
-			if (raw.tesseval_shader != null) loadShader(raw.tesseval_shader, 4);
-
-			#elseif arm_shader_embed
+			#if arm_shader_embed
 
 			pipeState.fragmentShader = kha.Shaders.getFragment(raw.fragment_shader);
 			pipeState.vertexShader = kha.Shaders.getVertex(raw.vertex_shader);
@@ -367,14 +320,6 @@ class ShaderContext {
 			case "R16": return TextureFormat.A16;
 			case "R8": return TextureFormat.L8;
 			default: return TextureFormat.RGBA32;
-		}
-	}
-
-	function getDepthStencilFormat(s: String): DepthStencilFormat {
-		switch (s) {
-			case "DEPTH32": return DepthStencilFormat.DepthOnly;
-			case "NONE": return DepthStencilFormat.NoDepthAndStencil;
-			default: return DepthStencilFormat.DepthOnly;
 		}
 	}
 

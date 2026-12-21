@@ -382,14 +382,16 @@ class ArmExporterGpuProfileButton(bpy.types.Operator):
             return {'CANCELLED'}
         pbin = ''
         base = arm.utils.get_fp_build()
-        ext1 =  '/krom-windows/' + arm.utils.safestr(bpy.data.worlds['Arm'].arm_project_name) + '.exe'
-        ext2 =  '/krom-linux/' + arm.utils.safestr(bpy.data.worlds['Arm'].arm_project_name)
+        wrd = bpy.data.worlds['Arm']
+        name = arm.utils.safesrc(wrd.arm_project_name + '-' + wrd.arm_project_version)
+        ext1 = '/windows-hl/' + name + '.exe'
+        ext2 = '/linux-hl/' + name
         if os.path.exists(base + ext1):
             pbin = base + ext1
         elif os.path.exists(base + ext2):
             pbin = base + ext2
         if pbin == '':
-            self.report({'ERROR'}, 'Publish project using Krom target first')
+            self.report({'ERROR'}, 'Publish project using a HashLink target first')
             return {'CANCELLED'}
         subprocess.Popen([p, pbin])
         return{'FINISHED'}

@@ -4,8 +4,8 @@ if not arm.is_reload(__name__):
     arm.enable_reload(__name__)
 
     redraw_ui = False
-    target = 'krom'
-    last_target = 'krom'
+    target = 'html5'
+    last_target = ''
     export_gapi = ''
     last_resx = 0
     last_resy = 0

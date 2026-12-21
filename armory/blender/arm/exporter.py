@@ -3589,12 +3589,6 @@ Make sure the mesh only has tris/quads.""")
             out_trait = {'type': 'Script', 'class_name': 'armory.trait.navigation.Navigation'}
             self.output['traits'].append(out_trait)
 
-        if arm.utils.is_livepatch_enabled():
-            if 'traits' not in self.output:
-                self.output['traits'] = []
-            out_trait = {'type': 'Script', 'class_name': 'armory.trait.internal.LivePatch'}
-            self.output['traits'].append(out_trait)
-
         if len(self.scene.arm_traitlist) > 0:
             if 'traits' not in self.output:
                 self.output['traits'] = []

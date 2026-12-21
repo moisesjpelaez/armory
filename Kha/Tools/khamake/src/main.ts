@@ -17,7 +17,6 @@ import {KhaExporter} from './Exporters/KhaExporter';
 import {DebugHtml5Exporter} from './Exporters/DebugHtml5Exporter';
 import {Html5Exporter} from './Exporters/Html5Exporter';
 import {KoreHLExporter} from './Exporters/KoreHLExporter';
-import {KromExporter} from './Exporters/KromExporter';
 import {writeHaxeProject} from './HaxeProject';
 import * as Icon from './Icon';
 import * as LlvmMingw from './LlvmMingw';
@@ -280,9 +279,6 @@ async function exportKhaProject(options: Options): Promise<string> {
 	if (customTarget) baseTarget = customTarget.baseTarget;
 
 	switch (baseTarget) {
-		case Platform.Krom:
-			exporter = new KromExporter(options);
-			break;
 		case Platform.HTML5:
 			exporter = new Html5Exporter(options);
 			break;

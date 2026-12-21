@@ -1,6 +1,5 @@
 import * as child_process from 'child_process';
 import * as fs from 'fs-extra';
-import * as os from 'os';
 import * as path from 'path';
 import * as chokidar from 'chokidar';
 import * as Throttle from 'promise-parallel-throttle';
@@ -120,33 +119,6 @@ export class ShaderCompiler {
 			}
 			else if (options.graphics === GraphicsApi.OpenGL) {
 				return 'glsl';
-			}
-			else {
-				throw new Error('Unsupported shader language.');
-			}
-		case Platform.Krom:
-			if (options.graphics === GraphicsApi.Default) {
-				if (process.platform === 'win32') {
-					return 'd3d11';
-				}
-				else if (process.platform === 'darwin') {
-					return 'metal';
-				}
-				else {
-					return 'glsl';
-				}
-			}
-			else if (options.graphics === GraphicsApi.Vulkan) {
-				return 'spirv';
-			}
-			else if (options.graphics === GraphicsApi.Metal) {
-				return 'metal';
-			}
-			else if (options.graphics === GraphicsApi.OpenGL) {
-				return 'glsl';
-			}
-			else if (options.graphics === GraphicsApi.Direct3D11 || options.graphics === GraphicsApi.Direct3D12) {
-				return 'd3d11';
 			}
 			else {
 				throw new Error('Unsupported shader language.');
@@ -321,7 +293,7 @@ export class ShaderCompiler {
 							resolve(null);
 						}
 						else {
-							if (this.type === 'metal' && this.platform !== Platform.Krom) {
+							if (this.type === 'metal') {
 								fs.ensureDirSync(path.join(this.builddir, 'Sources'));
 								let funcname = fileinfo.name;
 								funcname = funcname.replace(/-/g, '_');
@@ -337,10 +309,6 @@ export class ShaderCompiler {
 							if (this.options.shaderversion) {
 								parameters.push('--version');
 								parameters.push(this.options.shaderversion);
-							}
-							else if (this.platform === Platform.Krom && os.platform() === 'linux') {
-								parameters.push('--version');
-								parameters.push('110');
 							}
 							if (this.options.glsl2) {
 								parameters.push('--glsl2');
@@ -457,7 +425,7 @@ export class ShaderCompiler {
 								}
 
 								if (code === 0) {
-									if (this.type !== 'metal' || this.platform === Platform.Krom) {
+									if (this.type !== 'metal') {
 										if (compiledShader.files === null || compiledShader.files.length === 0) {
 											fs.renameSync(temp, to);
 										}

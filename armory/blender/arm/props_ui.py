@@ -1089,7 +1089,6 @@ class ARM_PT_ProjectFlagsPanel(bpy.types.Panel):
         col.prop(wrd, 'arm_assert_quit')
 
         col = layout.column(heading='Runtime', align=True)
-        col.prop(wrd, 'arm_live_patch')
         col.prop(wrd, 'arm_stream_scene')
         col.prop(wrd, 'arm_loadscreen')
         col.prop(wrd, 'arm_write_config')
@@ -1372,8 +1371,8 @@ class ArmoryOpenEditorButton(bpy.types.Operator):
         arm.utils.check_default_props()
 
         if not os.path.exists(arm.utils.get_fp() + "/khafile.js"):
-            print('Generating Krom project for IDE build configuration')
-            make.build('krom')
+            print('Generating project for IDE build configuration')
+            make.build(make.runtime_to_target())
 
         arm.utils.open_editor()
         return{'FINISHED'}

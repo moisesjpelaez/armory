@@ -314,8 +314,8 @@ class ArmEditScriptButton(bpy.types.Operator):
         arm.utils.check_default_props()
 
         if not os.path.exists(os.path.join(arm.utils.get_fp(), "khafile.js")):
-            print('Generating Krom project for IDE build configuration')
-            make.build('krom')
+            print('Generating project for IDE build configuration')
+            make.build(make.runtime_to_target())
 
         if self.is_object:
             obj = bpy.context.object
@@ -549,26 +549,7 @@ class ArmEditCanvasButton(bpy.types.Operator):
     is_object: BoolProperty(name="", description="A name for this item", default=False)
 
     def execute(self, context):
-        if self.is_object:
-            obj = bpy.context.object
-        else:
-            obj = bpy.context.scene
-        project_path = arm.utils.get_fp()
-        item = obj.arm_traitlist[obj.arm_traitlist_index]
-        canvas_path = project_path + '/Bundled/canvas/' + item.canvas_name_prop + '.json'
-        sdk_path = arm.utils.get_sdk_path()
-        ext = 'd3d11' if arm.utils.get_os() == 'win' else 'opengl'
-        armory2d_path = sdk_path + '/lib/armory_tools/armory2d/' + ext
-        krom_location, krom_path = arm.utils.krom_paths()
-        os.chdir(krom_location)
-        cpath = canvas_path.replace('\\', '/')
-        uiscale = str(arm.utils.get_ui_scale())
-        cmd = [krom_path, armory2d_path, armory2d_path, cpath, uiscale]
-        if arm.utils.get_os() == 'win':
-            cmd.append('--consolepid')
-            cmd.append(str(os.getpid()))
-        subprocess.Popen(cmd)
-        return{'FINISHED'}
+        return{'CANCELLED'}
 
 class ArmNewScriptDialog(bpy.types.Operator):
     bl_idname = "arm.new_script"

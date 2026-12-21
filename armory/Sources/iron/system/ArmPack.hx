@@ -22,7 +22,6 @@ package iron.system;
 
 import haxe.io.Bytes;
 import haxe.io.BytesInput;
-import haxe.io.BytesOutput;
 import haxe.io.Eof;
 import iron.data.SceneFormat;
 #if (!macro)
@@ -173,75 +172,4 @@ class ArmPack {
 	}
 	#end
 
-	#if (!macro && armorcore)
-
-	public static inline function encode(d: Dynamic): Bytes {
-		var o = new BytesOutput();
-		o.bigEndian = false;
-		write(o, d);
-		return o.getBytes();
-	}
-
-	static function write(o: BytesOutput, d: Dynamic) {
-		switch (Type.typeof(d)) {
-			case TNull: o.writeByte(0xc0);
-			case TBool: o.writeByte(d ? 0xc3 : 0xc2);
-			case TInt: { o.writeByte(0xd2); o.writeInt32(d); }
-			case TFloat: { o.writeByte(0xca); o.writeFloat(d); }
-			case TClass(c): {
-				switch (Type.getClassName(c)) {
-					case "String": {
-						o.writeByte(0xdb);
-						var b = Bytes.ofString(d);
-						o.writeInt32(b.length);
-						o.writeFullBytes(b, 0, b.length);
-					}
-					case "Array", null: { // kha.arrays give null
-						o.writeByte(0xdd);
-						o.writeInt32(d.length);
-						var isInt16 = Std.isOfType(d, #if js js.lib.Int16Array #else Int16ArrayPrivate #end);
-						var isInt = Std.isOfType(d[0], Int) && !Std.isOfType(d, #if js js.lib.Float32Array #else Float32ArrayPrivate #end);
-						var isFloat = Std.isOfType(d[0], Float);
-
-						if (isInt16) { // Int16Array
-							o.writeByte(0xd1);
-							for (i in 0...d.length) o.writeInt16(d[i]);
-						}
-						else if (isFloat && !isInt) { // Float32Array
-							o.writeByte(0xca);
-							for (i in 0...d.length) o.writeFloat(d[i]);
-						}
-						else if (isInt) { // Uint32Array
-							o.writeByte(0xd2);
-							for (i in 0...d.length) o.writeInt32(d[i]);
-						}
-						else for (i in 0...d.length) write(o, d[i]); // Array
-					}
-					case "haxe.io.Bytes": {
-						o.writeByte(0xc6);
-						o.writeInt32(d.length);
-						o.writeFullBytes(d, 0, d.length);
-					}
-					default: writeObject(o, d);
-				}
-			}
-			case TObject: writeObject(o, d);
-			default: {}
-		}
-	}
-
-	static function writeObject(o: BytesOutput, d: Dynamic) {
-		var f = Reflect.fields(d);
-		o.writeByte(0xdf);
-		o.writeInt32(f.length);
-		for (k in f) {
-			o.writeByte(0xdb);
-			var b = Bytes.ofString(k);
-			o.writeInt32(b.length);
-			o.writeFullBytes(b, 0, b.length);
-			write(o, Reflect.field(d, k));
-		}
-	}
-
-	#end
 }

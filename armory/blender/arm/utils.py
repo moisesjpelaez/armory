@@ -102,11 +102,8 @@ def get_random_color_rgb() -> list[float]:
 
 
 def is_livepatch_enabled():
-    """Returns whether live patch is enabled and can be used."""
-    wrd = bpy.data.worlds['Arm']
-    # If the game is published, the target is krom-[OS] and not krom,
-    # so there is no live patch when publishing
-    return wrd.arm_live_patch and state.target == 'krom'
+    """Live patch was removed, logic nodes still check it."""
+    return False
 
 
 def blend_name():
@@ -830,7 +827,7 @@ def check_projectpath(self):
 def disp_enabled(target):
     rpdat = get_rp()
     if rpdat.arm_rp_displacement == 'Tessellation':
-        return target == 'krom' or target == 'native'
+        return False # TODO: tessellation on HashLink
     return rpdat.arm_rp_displacement != 'Off'
 
 def is_object_animation_enabled(bobject):
@@ -983,8 +980,6 @@ def def_strings_to_array(strdefs):
 def get_kha_target(target_name): # TODO: remove
     if target_name == 'macos-hl':
         return 'osx-hl'
-    elif target_name.startswith('krom'): # krom-windows
-        return 'krom'
     elif target_name == 'custom':
         return ''
     return target_name
@@ -992,18 +987,10 @@ def get_kha_target(target_name): # TODO: remove
 
 def target_to_gapi(arm_project_target: str) -> str:
     # TODO: align target names
-    if arm_project_target == 'krom':
-        return 'arm_gapi_' + arm.utils.get_os()
-    elif arm_project_target == 'krom-windows':
+    if arm_project_target == 'windows-hl':
         return 'arm_gapi_win'
-    elif arm_project_target == 'windows-hl':
-        return 'arm_gapi_win'
-    elif arm_project_target == 'krom-linux':
-        return 'arm_gapi_linux'
     elif arm_project_target == 'linux-hl':
         return 'arm_gapi_linux'
-    elif arm_project_target == 'krom-macos':
-        return 'arm_gapi_mac'
     elif arm_project_target == 'macos-hl':
         return 'arm_gapi_mac'
     elif arm_project_target == 'android-hl':

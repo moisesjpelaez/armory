@@ -1,5 +1,5 @@
 -cp ../Kha/Sources
--cp ../Kha/Backends/Krom
+-cp ../Kha/Backends/HTML5
 -cp ../armory/Sources
 -cp ../iron/Sources
 -cp ../lib/haxebullet/Sources
@@ -32,14 +32,13 @@
 -D rp_supersampling=1
 -D rp_ssgi=SSAO
 -D arm_audio
--D arm_noembed
 -D arm_soundcompress
 -D arm_skin
 -D arm_morph_target
 -D arm_particles
 -D arm_cpu_particles
 -D arm_gpu_particles
--D sys_krom
+-D sys_html5
 -D sys_g1
 -D sys_g2
 -D sys_g3
@@ -47,9 +46,9 @@
 -D sys_a1
 -D sys_a2
 -D kha_js
--D kha_krom
--D kha_krom_js
--D kha_direct3d11
+-D kha_html5
+-D kha_html5_js
+-D kha_webgl
 -D kha_g1
 -D kha_g2
 -D kha_g3
@@ -61,5 +60,5 @@
 -D kha_project_name=untitled
 --no-output
 -dce no
--js krom\krom.js
+-js build/kha.js
 -main Main

@@ -224,17 +224,7 @@ function FlashDevelop(projectdir: string, options: any) {
 		}
 	];
 
-	if (options.system === 'krom') {
-		otheroptions.push({
-			n: 'option',
-			testMovie: 'Custom'
-		});
-		otheroptions.push({
-			n: 'option',
-			testMovieCommand: 'run_' + options.system + '.bat'
-		});
-	}
-	else if (options.language === 'js') {
+	if (options.language === 'js') {
 		otheroptions.push({
 			n: 'option',
 			testMovie: 'Webserver'

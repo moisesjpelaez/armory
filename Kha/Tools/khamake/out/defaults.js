@@ -16,16 +16,6 @@ function graphicsApi(platform) {
             return GraphicsApi_1.GraphicsApi.Metal;
         case Platform_1.Platform.Windows:
             return GraphicsApi_1.GraphicsApi.Direct3D11;
-        case Platform_1.Platform.Krom:
-            if (process.platform === 'win32') {
-                return GraphicsApi_1.GraphicsApi.Direct3D11;
-            }
-            else if (process.platform === 'darwin') {
-                return GraphicsApi_1.GraphicsApi.Metal;
-            }
-            else {
-                return GraphicsApi_1.GraphicsApi.OpenGL;
-            }
         default:
             return platform;
     }

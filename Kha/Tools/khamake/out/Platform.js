@@ -2,7 +2,6 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Platform = void 0;
 exports.Platform = {
-    Krom: 'krom',
     Windows: 'windows',
     iOS: 'ios',
     OSX: 'osx',

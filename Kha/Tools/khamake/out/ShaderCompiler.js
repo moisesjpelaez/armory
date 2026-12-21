@@ -3,7 +3,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ShaderCompiler = exports.CompiledShader = void 0;
 const child_process = require("child_process");
 const fs = require("fs-extra");
-const os = require("os");
 const path = require("path");
 const chokidar = require("chokidar");
 const Throttle = require("promise-parallel-throttle");
@@ -97,33 +96,6 @@ class ShaderCompiler {
                 }
                 else if (options.graphics === GraphicsApi_1.GraphicsApi.OpenGL) {
                     return 'glsl';
-                }
-                else {
-                    throw new Error('Unsupported shader language.');
-                }
-            case Platform_1.Platform.Krom:
-                if (options.graphics === GraphicsApi_1.GraphicsApi.Default) {
-                    if (process.platform === 'win32') {
-                        return 'd3d11';
-                    }
-                    else if (process.platform === 'darwin') {
-                        return 'metal';
-                    }
-                    else {
-                        return 'glsl';
-                    }
-                }
-                else if (options.graphics === GraphicsApi_1.GraphicsApi.Vulkan) {
-                    return 'spirv';
-                }
-                else if (options.graphics === GraphicsApi_1.GraphicsApi.Metal) {
-                    return 'metal';
-                }
-                else if (options.graphics === GraphicsApi_1.GraphicsApi.OpenGL) {
-                    return 'glsl';
-                }
-                else if (options.graphics === GraphicsApi_1.GraphicsApi.Direct3D11 || options.graphics === GraphicsApi_1.GraphicsApi.Direct3D12) {
-                    return 'd3d11';
                 }
                 else {
                     throw new Error('Unsupported shader language.');
@@ -287,7 +259,7 @@ class ShaderCompiler {
                             resolve(null);
                         }
                         else {
-                            if (this.type === 'metal' && this.platform !== Platform_1.Platform.Krom) {
+                            if (this.type === 'metal') {
                                 fs.ensureDirSync(path.join(this.builddir, 'Sources'));
                                 let funcname = fileinfo.name;
                                 funcname = funcname.replace(/-/g, '_');
@@ -301,10 +273,6 @@ class ShaderCompiler {
                             if (this.options.shaderversion) {
                                 parameters.push('--version');
                                 parameters.push(this.options.shaderversion);
-                            }
-                            else if (this.platform === Platform_1.Platform.Krom && os.platform() === 'linux') {
-                                parameters.push('--version');
-                                parameters.push('110');
                             }
                             if (this.options.glsl2) {
                                 parameters.push('--glsl2');
@@ -412,7 +380,7 @@ class ShaderCompiler {
                                     }
                                 }
                                 if (code === 0) {
-                                    if (this.type !== 'metal' || this.platform === Platform_1.Platform.Krom) {
+                                    if (this.type !== 'metal') {
                                         if (compiledShader.files === null || compiledShader.files.length === 0) {
                                             fs.renameSync(temp, to);
                                         }

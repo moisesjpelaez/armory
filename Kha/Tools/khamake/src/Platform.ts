@@ -1,5 +1,4 @@
 export const Platform = {
-	Krom: 'krom',
 	Windows: 'windows',
 	iOS: 'ios',
 	OSX: 'osx',

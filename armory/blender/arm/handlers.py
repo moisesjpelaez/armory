@@ -57,13 +57,6 @@ def on_depsgraph_update_post(self):
             elif isinstance(uid, bpy.types.Material) and uid.name in bpy.data.materials:
                 bpy.data.materials[uid.name].arm_cached = False
 
-    # Send last operator to Krom
-    wrd = bpy.data.worlds['Arm']
-    if state.proc_play is not None and state.target == 'krom' and wrd.arm_live_patch:
-        ops = bpy.context.window_manager.operators
-        if len(ops) > 0 and ops[-1] is not None:
-            live_patch.on_operator(ops[-1].bl_idname)
-
     # Hacky solution to update armory props after operator executions.
     # bpy.context.active_operator doesn't always exist, in some cases
     # like marking assets for example, this code is also executed before

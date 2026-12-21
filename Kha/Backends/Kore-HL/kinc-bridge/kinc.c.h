@@ -110,6 +110,9 @@ static bool pak_open(kinc_file_reader_t *reader, const char *filename, int type)
 	if (type != KINC_FILE_TYPE_ASSET) {
 		return false;
 	}
+	if (kinc_internal_file_reader_open(reader, filename, type)) {
+		return true;
+	}
 	while (filename[0] == '.' && (filename[1] == '/' || filename[1] == '\\')) {
 		filename += 2;
 	}
@@ -131,7 +134,7 @@ static bool pak_open(kinc_file_reader_t *reader, const char *filename, int type)
 	return pak_raw_seek(reader, reader->offset);
 }
 
-// Assets are read from data.pak when it exists, written by khamake --pak
+// Assets are read from data.pak when it exists, written by khamake --pak; a loose file takes precedence
 static void pak_init(void) {
 	kinc_file_reader_t pak;
 	if (!kinc_internal_file_reader_open(&pak, "data.pak", KINC_FILE_TYPE_ASSET)) {
