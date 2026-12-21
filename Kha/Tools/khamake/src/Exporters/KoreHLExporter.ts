@@ -34,6 +34,7 @@ export class KoreHLExporter extends KhaExporter {
 		defines.push('sys_a2');
 
 		defines.push('kha_hl');
+		defines.push('hl_ver=1.16.0');
 		defines.push('kha_' + this.options.target);
 		defines.push('kha_' + this.options.target + '_hl');
 		defines.push('kha_' + this.graphicsApi());
