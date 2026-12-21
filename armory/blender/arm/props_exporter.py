@@ -77,53 +77,41 @@ class ArmExporterListItem(bpy.types.PropertyGroup):
             type=bpy.types.Scene)
 
     arm_project_target: EnumProperty(
-        items = [('html5', 'HTML5 (JS)', 'html5'),
-                 ('windows-hl', 'Windows (C)', 'windows-hl'),
-                 ('krom-windows', 'Windows (Krom)', 'krom-windows'),
-                 ('macos-hl', 'macOS (C)', 'macos-hl'),
-                 ('krom-macos', 'macOS (Krom)', 'krom-macos'),
-                 ('linux-hl', 'Linux (C)', 'linux-hl'),
-                 ('krom-linux', 'Linux (Krom)', 'krom-linux'),
-                 ('ios-hl', 'iOS (C)', 'ios-hl'),
-                 ('android-hl', 'Android (C)', 'android-hl'),
-                 ('custom', 'Custom', 'custom'),],
+        items = [('html5', 'HTML5 (JS)', 'html5', 0),
+                 ('windows-hl', 'Windows (C)', 'windows-hl', 1),
+                 ('macos-hl', 'macOS (C)', 'macos-hl', 3),
+                 ('linux-hl', 'Linux (C)', 'linux-hl', 5),
+                 ('ios-hl', 'iOS (C)', 'ios-hl', 7),
+                 ('android-hl', 'Android (C)', 'android-hl', 8),
+                 ('custom', 'Custom', 'custom', 9)],
         name="Target", default='html5', description='Build platform')
 
     arm_project_khamake: StringProperty(name="Khamake", description="Specify arguments for the 'node Kha/make' call")
 
     arm_gapi_custom: EnumProperty(
-        items = [('opengl', 'OpenGL', 'opengl'),
-                 ('vulkan', 'Vulkan', 'vulkan'),
-                 ('direct3d11', 'Direct3D11', 'direct3d11'),
-                 ('direct3d12', 'Direct3D12', 'direct3d12'),
-                 ('metal', 'Metal', 'metal')],
+        items = [('opengl', 'OpenGL', 'opengl', 0),
+                 ('direct3d11', 'Direct3D11', 'direct3d11', 2)],
         name="Graphics API", default='opengl', description='Based on currently selected target', update=update_gapi_custom)
     arm_gapi_win: EnumProperty(
-        items = [('direct3d11', 'Auto', 'direct3d11'),
-                 ('opengl', 'OpenGL', 'opengl'),
-                 ('vulkan', 'Vulkan', 'vulkan'),
-                 ('direct3d11', 'Direct3D11', 'direct3d11'),
-                 ('direct3d12', 'Direct3D12', 'direct3d12')],
+        items = [('direct3d11', 'Auto', 'direct3d11', 0),
+                 ('opengl', 'OpenGL', 'opengl', 1),
+                 ('direct3d11', 'Direct3D11', 'direct3d11', 3)],
         name="Graphics API", default='direct3d11', description='Based on currently selected target', update=update_gapi_win)
     arm_gapi_linux: EnumProperty(
         items = [('opengl', 'Auto', 'opengl'),
-                 ('opengl', 'OpenGL', 'opengl'),
-                 ('vulkan', 'Vulkan', 'vulkan')],
+                 ('opengl', 'OpenGL', 'opengl')],
         name="Graphics API", default='opengl', description='Based on currently selected target', update=update_gapi_linux)
     arm_gapi_android: EnumProperty(
         items = [('opengl', 'Auto', 'opengl'),
-                 ('opengl', 'OpenGL', 'opengl'),
-                 ('vulkan', 'Vulkan', 'vulkan')],
+                 ('opengl', 'OpenGL', 'opengl')],
         name="Graphics API", default='opengl', description='Based on currently selected target', update=update_gapi_android)
     arm_gapi_mac: EnumProperty(
         items = [('opengl', 'Auto', 'opengl'),
-                 ('opengl', 'OpenGL', 'opengl'),
-                 ('metal', 'Metal', 'metal')],
+                 ('opengl', 'OpenGL', 'opengl')],
         name="Graphics API", default='opengl', description='Based on currently selected target', update=update_gapi_mac)
     arm_gapi_ios: EnumProperty(
         items = [('opengl', 'Auto', 'opengl'),
-                 ('opengl', 'OpenGL', 'opengl'),
-                 ('metal', 'Metal', 'metal')],
+                 ('opengl', 'OpenGL', 'opengl')],
         name="Graphics API", default='opengl', description='Based on currently selected target', update=update_gapi_ios)
     arm_gapi_html5: EnumProperty(
         items = [('webgl', 'Auto', 'webgl'),

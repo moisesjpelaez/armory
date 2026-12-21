@@ -285,10 +285,9 @@ def init_properties():
     bpy.types.World.arm_debug_console_trace_pos = BoolProperty(name="Print With Position", description="Whether to prepend the position of print/trace statements to the printed text", default=True)
     bpy.types.World.arm_verbose_output = BoolProperty(name="Verbose Output", description="Print additional information to the console during compilation", default=False)
     bpy.types.World.arm_runtime = EnumProperty(
-        items=[('HashLink', 'HashLink', 'HashLink JIT (Windows)', 2),
-               ('Krom', 'Krom', 'Krom', 0),
+        items=[('HashLink', 'HashLink', 'HashLink JIT', 2),
                ('Browser', 'Browser', 'Browser', 1)],
-        name="Runtime", description="Runtime to use when launching the game", default='Krom', update=assets.invalidate_shader_cache)
+        name="Runtime", description="Runtime to use when launching the game", default='HashLink', update=assets.invalidate_shader_cache)
     bpy.types.World.arm_loadscreen = BoolProperty(name="Loading Screen", description="Show asset loading progress on published builds", default=True)
     bpy.types.World.arm_vsync = BoolProperty(name="VSync", description="Vertical Synchronization", default=True, update=assets.invalidate_compiler_cache)
     bpy.types.World.arm_dce = BoolProperty(name="DCE", description="Enable dead code elimination for publish builds", default=True, update=assets.invalidate_compiler_cache)
@@ -564,6 +563,14 @@ def init_properties_on_load():
 def update_armory_world():
     global arm_version
     wrd = bpy.data.worlds['Arm']
+
+    # Reset removed options (Krom, Vulkan/Direct3D12/Metal) to defaults
+    if wrd.arm_runtime == '':
+        wrd.property_unset('arm_runtime')
+    for item in wrd.arm_exporterlist:
+        for prop in ('arm_project_target', 'arm_gapi_custom', 'arm_gapi_win', 'arm_gapi_linux', 'arm_gapi_android', 'arm_gapi_mac', 'arm_gapi_ios'):
+            if getattr(item, prop) == '':
+                item.property_unset(prop)
 
     # Outdated project
     file_version = tuple(map(int, wrd.arm_version.split('.')))

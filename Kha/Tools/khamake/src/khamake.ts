@@ -259,12 +259,12 @@ let options: Array<any> = [
 	{
 		full: 'jit',
 		value: false,
-		description: 'Run windows-hl on the HashLink JIT instead of compiling C'
+		description: 'Run HL targets on the HashLink JIT instead of compiling C'
 	},
 	{
 		full: 'pak',
 		value: false,
-		description: 'Pack windows-hl assets into data.pak (not used with --jit)'
+		description: 'Pack HL assets into data.pak (not used with --jit)'
 	}
 ];
 

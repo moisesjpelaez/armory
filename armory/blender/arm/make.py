@@ -517,8 +517,9 @@ def compile(assets_only=False):
         kha_target_name = arm.utils.get_kha_target(target_name)
         if kha_target_name != '':
             cmd.append(kha_target_name)
-        if state.is_play and kha_target_name == 'windows-hl':
+        if state.is_play and kha_target_name.endswith('-hl'):
             cmd.append('--jit')
+        # TODO: compile and pak options for linux-hl and osx-hl publish
         elif state.is_publish and kha_target_name == 'windows-hl' and wrd.arm_project_win_build != 'nothing':
             cmd.append('--compile')
             if wrd.arm_project_win_build_mode == 'Debug':
@@ -735,23 +736,19 @@ def runtime_to_target():
     if wrd.arm_runtime == 'Krom':
         return 'krom'
     if wrd.arm_runtime == 'HashLink':
-        return 'windows-hl'
+        return {'win': 'windows-hl', 'linux': 'linux-hl', 'mac': 'macos-hl'}[arm.utils.get_os()]
     return 'html5'
 
 def get_khajs_path(target):
     if target == 'krom':
         return arm.utils.build_dir() + '/debug/krom/krom.js'
-    if target == 'windows-hl':
-        return arm.utils.build_dir() + '/debug/windows-hl/hlboot.dat'
+    if target.endswith('-hl'):
+        return arm.utils.build_dir() + '/debug/' + arm.utils.get_kha_target(target) + '/hlboot.dat'
     return arm.utils.build_dir() + '/debug/html5/kha.js'
 
 def play():
     global scripts_mtime
     wrd = bpy.data.worlds['Arm']
-
-    if wrd.arm_runtime == 'HashLink' and arm.utils.get_os() != 'win':
-        log.error('The HashLink runtime is only available on Windows')
-        return
 
     if not build(target=runtime_to_target(), is_play=True):
         return
@@ -869,9 +866,9 @@ def build_success():
                 if wrd.arm_audio == 'Disabled':
                     cmd.append('--nosound')
         elif wrd.arm_runtime == 'HashLink':
-            path = arm.utils.get_fp_build() + '/debug/windows-hl'
+            path = arm.utils.get_fp_build() + '/debug/' + arm.utils.get_kha_target(state.target)
             os.chdir(path)
-            cmd = [path + '/' + arm.utils.safesrc(wrd.arm_project_name + '-' + wrd.arm_project_version) + '.exe']
+            cmd = [path + '/' + arm.utils.safesrc(wrd.arm_project_name + '-' + wrd.arm_project_version) + ('.exe' if arm.utils.get_os() == 'win' else '')]
         try:
             state.proc_play = run_proc(cmd, play_done)
         except Exception:

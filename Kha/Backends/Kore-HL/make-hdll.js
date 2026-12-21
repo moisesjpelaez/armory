@@ -1,5 +1,6 @@
 // Rebuilds Tools/windows_x64/hl/<api>/kha.hdll for the HashLink JIT with llvm-mingw:
 // nodejs/node.exe Kha/Backends/Kore-HL/make-hdll.js
+// TODO: build kha.hdll (opengl) for Linux and macOS
 const child_process = require('child_process');
 const fs = require('fs');
 const os = require('os');

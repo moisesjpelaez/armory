@@ -257,10 +257,6 @@ async function exportKhaProject(options) {
                 log.error(`Unknown platform: ${target} (baseTarget=$${baseTarget})`);
                 return Promise.reject('');
             }
-            if (options.jit && options.target !== Platform_1.Platform.Windows) {
-                log.error('--jit is only available for windows-hl');
-                return Promise.reject('');
-            }
             exporter = new KoreHLExporter_1.KoreHLExporter(options);
             break;
     }
@@ -564,6 +560,7 @@ async function run(options, loglog) {
     if (options.parallelAssetConversion === undefined) {
         options.parallelAssetConversion = 0;
     }
+    // TODO: Linux and macOS hosts need Tools/linux_x64, Tools/macos_arm64 and Kore/Tools/linux_x64, Kore/Tools/macos_arm64
     if (!options.haxe) {
         let haxepath = path.join(options.kha, 'Tools', (0, exec_1.sysdir)());
         if (fs.existsSync(haxepath) && fs.statSync(haxepath).isDirectory())

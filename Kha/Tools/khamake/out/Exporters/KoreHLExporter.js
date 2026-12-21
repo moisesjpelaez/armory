@@ -82,14 +82,18 @@ class KoreHLExporter extends KhaExporter_1.KhaExporter {
         }
         if (!this.options.jit)
             return;
+        // TODO: Linux and macOS need Tools/linux_x64/hl and Tools/macos_arm64/hl (macOS arm64 needs an arm64 HashLink JIT)
         const runtime = path.join(this.options.kha, 'Tools', exec.sysdir(), 'hl');
         const kha = path.join(runtime, this.graphicsApi(), 'kha.hdll');
         if (!fs.existsSync(kha)) {
             throw 'No kha.hdll for ' + this.graphicsApi() + ' in ' + runtime;
         }
-        fs.copySync(path.join(runtime, 'hl.exe'), path.join(deploy, name + '.exe'), { overwrite: true });
-        for (const file of ['libhl.dll', 'fmt.hdll', 'ssl.hdll', 'vcruntime140.dll']) {
-            fs.copySync(path.join(runtime, file), path.join(deploy, file), { overwrite: true });
+        const hl = 'hl' + exec.sys();
+        fs.copySync(path.join(runtime, hl), path.join(deploy, name + exec.sys()), { overwrite: true });
+        for (const file of fs.readdirSync(runtime)) {
+            if (file !== hl && !file.endsWith('.lib') && fs.statSync(path.join(runtime, file)).isFile()) {
+                fs.copySync(path.join(runtime, file), path.join(deploy, file), { overwrite: true });
+            }
         }
         fs.copySync(kha, path.join(deploy, 'kha.hdll'), { overwrite: true });
     }
