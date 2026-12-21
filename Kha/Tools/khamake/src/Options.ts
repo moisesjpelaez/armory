@@ -47,6 +47,5 @@ export class Options {
 	wmv: string;
 	theora: string;
 
-	slowgc: boolean;
 	nosigning: boolean;
 }

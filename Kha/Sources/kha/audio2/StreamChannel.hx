@@ -4,7 +4,7 @@ import haxe.io.Bytes;
 import haxe.io.BytesOutput;
 import kha.audio2.ogg.vorbis.Reader;
 
-#if (!cpp && !hl)
+#if !hl
 class StreamChannel implements kha.audio1.AudioChannel {
 	#if (!kha_no_ogg)
 	var reader: Reader;

@@ -60,7 +60,6 @@ function IntelliJ(projectdir, options) {
     let target;
     switch (options.language) {
         case 'hl':
-        case 'cpp':
             target = 'C++';
             break;
         case 'as':
@@ -126,10 +125,7 @@ function hxml(projectdir, options) {
         let define = options.defines[d];
         data += unique('-D ' + define + '\n');
     }
-    if (options.language === 'cpp') {
-        data += unique('-cpp ' + path.normalize(options.to) + '\n');
-    }
-    else if (options.language === 'cs') {
+    if (options.language === 'cs') {
         data += unique('-cs ' + path.normalize(options.to) + '\n');
         if (fs.existsSync(options.haxeDirectory) && fs.statSync(options.haxeDirectory).isDirectory() && fs.existsSync(path.join(options.haxeDirectory, 'netlib'))) {
             data += unique('-net-std ' + path.relative(projectdir, path.join(options.haxeDirectory, 'netlib')) + '\n');
@@ -169,7 +165,6 @@ function FlashDevelop(projectdir, options) {
     let platform;
     switch (options.language) {
         case 'hl':
-        case 'cpp':
             platform = 'C++';
             break;
         case 'as':
@@ -253,7 +248,7 @@ function FlashDevelop(projectdir, options) {
             showHiddenPaths: 'False'
         }
     ];
-    if (options.language === 'cpp' || options.system === 'krom') {
+    if (options.system === 'krom') {
         otheroptions.push({
             n: 'option',
             testMovie: 'Custom'

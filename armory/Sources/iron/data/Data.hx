@@ -443,7 +443,7 @@ class Data {
 	}
 
 	public static function getImage(file: String, done: kha.Image->Void, readable = false, format = "RGBA32") {
-		#if (cpp || hl || arm_use_k_images)
+		#if (hl || arm_use_k_images)
 		if (!file.endsWith(".k")) {
 			file = file.substring(0, file.length - 4) + ".k";
 		}
@@ -539,7 +539,7 @@ class Data {
 	#end // arm_audio
 
 	public static function getVideo(file: String, done: kha.Video->Void) {
-		#if (cpp || hl)
+		#if hl
 		file = file.substring(0, file.length - 4) + ".avi";
 		#elseif krom
 		file = file.substring(0, file.length - 4) + ".webm";

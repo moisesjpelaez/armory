@@ -159,8 +159,6 @@ class WebSocket {
 import sys.thread.Thread;
 #elseif neko
 import neko.vm.Thread;
-#elseif cpp
-import cpp.vm.Thread;
 #end
 
 import haxe.crypto.Base64;

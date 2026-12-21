@@ -18,7 +18,6 @@ const FlashExporter_1 = require("./Exporters/FlashExporter");
 const Html5Exporter_1 = require("./Exporters/Html5Exporter");
 const Html5WorkerExporter_1 = require("./Exporters/Html5WorkerExporter");
 const JavaExporter_1 = require("./Exporters/JavaExporter");
-const KoreExporter_1 = require("./Exporters/KoreExporter");
 const KoreHLExporter_1 = require("./Exporters/KoreHLExporter");
 const KromExporter_1 = require("./Exporters/KromExporter");
 const NodeExporter_1 = require("./Exporters/NodeExporter");
@@ -40,7 +39,7 @@ function fixName(name) {
 function safeName(name) {
     return name.replace(/[^A-z0-9\-\_]/g, '-');
 }
-function createKorefile(name, exporter, options, targetOptions, libraries, cdefines, cflags, cppflags, stackSize, version, id, korehl, icon) {
+function createKorefile(name, exporter, options, targetOptions, libraries, cdefines, cflags, cppflags, stackSize, version, id, icon) {
     let out = '';
     out += 'let fs = require(\'fs\');\n';
     out += 'let path = require(\'path\');\n';
@@ -62,11 +61,6 @@ function createKorefile(name, exporter, options, targetOptions, libraries, cdefi
     for (let cflag of cflags) {
         out += 'project.addCFlag(\'' + cflag + '\');\n';
     }
-    out += 'project.addDefine(\'HXCPP_API_LEVEL=400\');\n';
-    out += 'project.addDefine(\'HXCPP_DEBUG\', \'Debug\');\n';
-    if (!options.slowgc) {
-        out += 'project.addDefine(\'HXCPP_GC_GENERATIONAL\');\n';
-    }
     if (targetOptions) {
         let koreTargetOptions = {};
         for (let option in targetOptions) {
@@ -80,10 +74,7 @@ function createKorefile(name, exporter, options, targetOptions, libraries, cdefi
         buildpath = path.resolve(path.join(options.from.toString(), buildpath));
     out += 'await project.addProject(\'' + path.join(options.kha, 'Kore').replace(/\\/g, '/') + '\');\n';
     out += 'await project.addProject(\'' + buildpath.replace(/\\/g, '/') + '\');\n';
-    if (korehl)
-        out += 'await project.addProject(\'' + path.join(options.kha, 'Backends', 'Kore-HL').replace(/\\/g, '/') + '\');\n';
-    else
-        out += 'await project.addProject(\'' + path.join(options.kha, 'Backends', 'Kore-hxcpp').replace(/\\/g, '/') + '\');\n';
+    out += 'await project.addProject(\'' + path.join(options.kha, 'Backends', 'Kore-HL').replace(/\\/g, '/') + '\');\n';
     for (let lib of libraries) {
         let libPath = lib.libpath.replace(/\\/g, '/');
         out += 'if (fs.existsSync(path.join(\'' + libPath + '\', \'kfile.js\')) || fs.existsSync(path.join(\'' + libPath + '\', \'kincfile.js\')) || fs.existsSync(path.join(\'' + libPath + '\', \'korefile.js\'))) {\n';
@@ -122,7 +113,7 @@ function runKmake(options) {
         });
     });
 }
-async function exportProjectFiles(name, resourceDir, options, exporter, kore, korehl, icon, libraries, targetOptions, defines, cdefines, cflags, cppflags, stackSize, version, id) {
+async function exportProjectFiles(name, resourceDir, options, exporter, korehl, icon, libraries, targetOptions, defines, cdefines, cflags, cppflags, stackSize, version, id) {
     if (options.haxe !== '') {
         let haxeOptions = exporter.haxeOptions(name, targetOptions, defines);
         haxeOptions.defines.push('kha');
@@ -151,52 +142,10 @@ async function exportProjectFiles(name, resourceDir, options, exporter, kore, ko
         await exporter.export(name, targetOptions, haxeOptions);
     }
     let buildDir = path.join(options.to, exporter.sysdir() + '-build');
-    if (options.haxe !== '' && kore && !options.noproject) {
-        // If target is a Kore project, generate additional project folders here.
-        // generate the kfile.js
-        fs.copySync(path.join(__dirname, '..', 'Data', 'hxcpp', 'kfile.js'), path.join(buildDir, 'kfile.js'), { overwrite: true });
-        fs.writeFileSync(path.join(options.to, 'kfile.js'), createKorefile(name, exporter, options, targetOptions, libraries, cdefines, cflags, cppflags, stackSize, version, id, false, icon));
-        // Similar to khamake.js -> main.js -> run(...)
-        // This will create additional project folders for the target,
-        // e.g. 'build/pi-build'
-        try {
-            const kmakeOptions = ['--from', options.from, '--to', buildDir, '--kfile', path.resolve(options.to, 'kfile.js'), '-t', koreplatform(options.target), '--noshaders',
-                '--graphics', options.graphics, '--arch', options.arch, '--audio', options.audio, '--vr', options.vr, '-v', options.visualstudio
-            ];
-            if (options.nosigning) {
-                kmakeOptions.push('--nosigning');
-            }
-            if (options.debug) {
-                kmakeOptions.push('--debug');
-            }
-            if (options.run) {
-                kmakeOptions.push('--run');
-            }
-            if (options.compile) {
-                kmakeOptions.push('--compile');
-            }
-            await runKmake(kmakeOptions);
-            for (let callback of ProjectFile_1.Callbacks.postCppCompilation) {
-                callback();
-            }
-            log.info('Done.');
-            return name;
-        }
-        catch (error) {
-            if (error) {
-                log.error('Error: ' + error);
-            }
-            else {
-                log.error('Error.');
-            }
-            process.exit(1);
-            return name;
-        }
-    }
-    else if (options.haxe !== '' && korehl && !options.noproject) {
+    if (options.haxe !== '' && korehl && !options.noproject) {
         fs.copySync(path.join(__dirname, '..', 'Data', 'hl', 'kore_sources.c'), path.join(buildDir, 'kore_sources.c'), { overwrite: true });
         fs.copySync(path.join(__dirname, '..', 'Data', 'hl', 'kfile.js'), path.join(buildDir, 'kfile.js'), { overwrite: true });
-        fs.writeFileSync(path.join(options.to, 'kfile.js'), createKorefile(name, exporter, options, targetOptions, libraries, cdefines, cflags, cppflags, stackSize, version, id, korehl, icon));
+        fs.writeFileSync(path.join(options.to, 'kfile.js'), createKorefile(name, exporter, options, targetOptions, libraries, cdefines, cflags, cppflags, stackSize, version, id, icon));
         try {
             const kmakeOptions = ['--from', options.from, '--to', buildDir, '--kfile', path.resolve(options.to, 'kfile.js'), '-t', koreplatform(options.target), '--noshaders',
                 '--graphics', options.graphics, '--arch', options.arch, '--audio', options.audio, '--vr', options.vr, '-v', options.visualstudio
@@ -260,7 +209,6 @@ function koreplatform(platform) {
     else
         return platform;
 }
-let kore = false;
 let korehl = false;
 async function exportKhaProject(options) {
     log.info('Creating Kha project.');
@@ -322,24 +270,13 @@ async function exportKhaProject(options) {
             exporter = new EmptyExporter_1.EmptyExporter(options);
             break;
         default:
-            if (baseTarget.endsWith('-hl')) {
-                korehl = true;
-                options.target = koreplatform(baseTarget);
-                if (!checkKorePlatform(options.target)) {
-                    log.error(`Unknown platform: ${target} (baseTarget=$${baseTarget})`);
-                    return Promise.reject('');
-                }
-                exporter = new KoreHLExporter_1.KoreHLExporter(options);
+            korehl = true;
+            options.target = koreplatform(baseTarget);
+            if (!baseTarget.endsWith('-hl') || !checkKorePlatform(options.target)) {
+                log.error(`Unknown platform: ${target} (baseTarget=$${baseTarget})`);
+                return Promise.reject('');
             }
-            else {
-                kore = true;
-                options.target = koreplatform(baseTarget);
-                if (!checkKorePlatform(options.target)) {
-                    log.error(`Unknown platform: ${target} (baseTarget=$${baseTarget})`);
-                    return Promise.reject('');
-                }
-                exporter = new KoreExporter_1.KoreExporter(options);
-            }
+            exporter = new KoreHLExporter_1.KoreHLExporter(options);
             break;
     }
     exporter.setSystemDirectory(target);
@@ -535,7 +472,7 @@ async function exportKhaProject(options) {
     for (let callback of ProjectFile_1.Callbacks.preHaxeCompilation) {
         callback();
     }
-    return await exportProjectFiles(project.name, path.join(options.to, exporter.sysdir() + '-resources'), options, exporter, kore, korehl, project.icon, project.libraries, project.targetOptions, project.defines, project.cdefines, project.cflags, project.cppflags, project.stackSize, project.version, project.id);
+    return await exportProjectFiles(project.name, path.join(options.to, exporter.sysdir() + '-resources'), options, exporter, korehl, project.icon, project.libraries, project.targetOptions, project.defines, project.cdefines, project.cflags, project.cppflags, project.stackSize, project.version, project.id);
 }
 function sortFiles(files) {
     files.sort(function (a, b) {

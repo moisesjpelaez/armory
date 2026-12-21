@@ -264,15 +264,9 @@ class ShaderContext {
 		var irot = false;
 		var iscl = false;
 		for (elem in raw.vertex_elements) {
-			#if cpp
-			if (Reflect.field(elem, "name") == "ipos") { ipos = true; continue; }
-			if (Reflect.field(elem, "name") == "irot") { irot = true; continue; }
-			if (Reflect.field(elem, "name") == "iscl") { iscl = true; continue; }
-			#else
 			if (elem.name == "ipos") { ipos = true; continue; }
 			if (elem.name == "irot") { irot = true; continue; }
 			if (elem.name == "iscl") { iscl = true; continue; }
-			#end
 			structure.add(elem.name, parseData(elem.data));
 		}
 		if (ipos && !irot && !iscl) instancingType = 1;

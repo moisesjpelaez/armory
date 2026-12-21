@@ -9,9 +9,7 @@ package kha;
 	matter (typically graphics code,  avoid it in gameplay
 	code at all costs).
  */
-#if cpp
-typedef FastFloat = cpp.Float32;
-#elseif hl
+#if hl
 typedef FastFloat = hl.F32;
 #elseif java
 typedef FastFloat = Single;

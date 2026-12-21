@@ -39,7 +39,7 @@ class Project {
         this.safeName = name.replace(/[^A-z0-9\-\_]/g, '-');
         this.version = '1.0';
         this.sources = [];
-        this.defines = ['hxcpp_smart_strings'];
+        this.defines = [];
         this.cdefines = [];
         this.cflags = [];
         this.cppflags = [];

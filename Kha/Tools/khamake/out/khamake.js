@@ -266,11 +266,6 @@ let options = [
         default: 0
     },
     {
-        full: 'slowgc',
-        description: 'Disables generational garbage collection.',
-        value: false
-    },
-    {
         full: 'nosigning',
         value: false,
         description: 'Disable code signing for iOS'

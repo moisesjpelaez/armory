@@ -21,7 +21,6 @@ import {FlashExporter} from './Exporters/FlashExporter';
 import {Html5Exporter} from './Exporters/Html5Exporter';
 import {Html5WorkerExporter} from './Exporters/Html5WorkerExporter';
 import {JavaExporter} from './Exporters/JavaExporter';
-import {KoreExporter} from './Exporters/KoreExporter';
 import {KoreHLExporter} from './Exporters/KoreHLExporter';
 import {KromExporter} from './Exporters/KromExporter';
 import {NodeExporter} from './Exporters/NodeExporter';
@@ -47,7 +46,7 @@ function safeName(name: string): string {
 	return name.replace(/[^A-z0-9\-\_]/g, '-');
 }
 
-function createKorefile(name: string, exporter: KhaExporter, options: Options, targetOptions: any, libraries: Library[], cdefines: string[], cflags: string[], cppflags: string[], stackSize: number, version: string, id: string, korehl: boolean, icon: string): string {
+function createKorefile(name: string, exporter: KhaExporter, options: Options, targetOptions: any, libraries: Library[], cdefines: string[], cflags: string[], cppflags: string[], stackSize: number, version: string, id: string, icon: string): string {
 	let out = '';
 	out += 'let fs = require(\'fs\');\n';
 	out += 'let path = require(\'path\');\n';
@@ -72,12 +71,6 @@ function createKorefile(name: string, exporter: KhaExporter, options: Options, t
 		out += 'project.addCFlag(\'' + cflag + '\');\n';
 	}
 
-	out += 'project.addDefine(\'HXCPP_API_LEVEL=400\');\n';
-	out += 'project.addDefine(\'HXCPP_DEBUG\', \'Debug\');\n';
-	if (!options.slowgc) {
-		out += 'project.addDefine(\'HXCPP_GC_GENERATIONAL\');\n';
-	}
-
 	if (targetOptions) {
 		let koreTargetOptions: any = {};
 		for (let option in targetOptions) {
@@ -93,8 +86,7 @@ function createKorefile(name: string, exporter: KhaExporter, options: Options, t
 
 	out += 'await project.addProject(\'' + path.join(options.kha, 'Kore').replace(/\\/g, '/') + '\');\n';
 	out += 'await project.addProject(\'' + buildpath.replace(/\\/g, '/') + '\');\n';
-	if (korehl) out += 'await project.addProject(\'' + path.join(options.kha, 'Backends', 'Kore-HL').replace(/\\/g, '/') + '\');\n';
-	else out += 'await project.addProject(\'' + path.join(options.kha, 'Backends', 'Kore-hxcpp').replace(/\\/g, '/') + '\');\n';
+	out += 'await project.addProject(\'' + path.join(options.kha, 'Backends', 'Kore-HL').replace(/\\/g, '/') + '\');\n';
 
 	for (let lib of libraries) {
 		let libPath: string = lib.libpath.replace(/\\/g, '/');
@@ -144,7 +136,7 @@ function runKmake(options: string[]) {
 	});
 }
 
-async function exportProjectFiles(name: string, resourceDir: string, options: Options, exporter: KhaExporter, kore: boolean, korehl: boolean, icon: string,
+async function exportProjectFiles(name: string, resourceDir: string, options: Options, exporter: KhaExporter, korehl: boolean, icon: string,
 	libraries: Library[], targetOptions: any, defines: string[], cdefines: string[], cflags: string[], cppflags: string[], stackSize: number, version: string, id: string): Promise<string> {
 	if (options.haxe !== '') {
 		let haxeOptions = exporter.haxeOptions(name, targetOptions, defines);
@@ -179,53 +171,10 @@ async function exportProjectFiles(name: string, resourceDir: string, options: Op
 
 	let buildDir = path.join(options.to, exporter.sysdir() + '-build');
 
-	if (options.haxe !== '' && kore && !options.noproject) {
-		// If target is a Kore project, generate additional project folders here.
-		// generate the kfile.js
-		fs.copySync(path.join(__dirname, '..', 'Data', 'hxcpp', 'kfile.js'), path.join(buildDir, 'kfile.js'), { overwrite: true });
-		fs.writeFileSync(path.join(options.to, 'kfile.js'), createKorefile(name, exporter, options, targetOptions, libraries, cdefines, cflags, cppflags, stackSize, version, id, false, icon));
-
-		// Similar to khamake.js -> main.js -> run(...)
-		// This will create additional project folders for the target,
-		// e.g. 'build/pi-build'
-		try {
-			const kmakeOptions = ['--from', options.from, '--to', buildDir, '--kfile', path.resolve(options.to, 'kfile.js'), '-t', koreplatform(options.target), '--noshaders',
-				'--graphics', options.graphics, '--arch', options.arch, '--audio', options.audio, '--vr', options.vr, '-v', options.visualstudio
-			];
-			if (options.nosigning) {
-				kmakeOptions.push('--nosigning');
-			}
-			if (options.debug) {
-				kmakeOptions.push('--debug');
-			}
-			if (options.run) {
-				kmakeOptions.push('--run');
-			}
-			if (options.compile) {
-				kmakeOptions.push('--compile');
-			}
-			await runKmake(kmakeOptions);
-			for (let callback of Callbacks.postCppCompilation) {
-				callback();
-			}
-			log.info('Done.');
-			return name;
-		}
-		catch (error) {
-			if (error) {
-				log.error('Error: ' + error);
-			}
-			else {
-				log.error('Error.');
-			}
-			process.exit(1);
-			return name;
-		}
-	}
-	else if (options.haxe !== '' && korehl && !options.noproject) {
+	if (options.haxe !== '' && korehl && !options.noproject) {
 		fs.copySync(path.join(__dirname, '..', 'Data', 'hl', 'kore_sources.c'), path.join(buildDir, 'kore_sources.c'), { overwrite: true });
 		fs.copySync(path.join(__dirname, '..', 'Data', 'hl', 'kfile.js'), path.join(buildDir, 'kfile.js'), { overwrite: true });
-		fs.writeFileSync(path.join(options.to, 'kfile.js'), createKorefile(name, exporter, options, targetOptions, libraries, cdefines, cflags, cppflags, stackSize, version, id, korehl, icon));
+		fs.writeFileSync(path.join(options.to, 'kfile.js'), createKorefile(name, exporter, options, targetOptions, libraries, cdefines, cflags, cppflags, stackSize, version, id, icon));
 
 		try {
 			const kmakeOptions = ['--from', options.from, '--to', buildDir, '--kfile', path.resolve(options.to, 'kfile.js'), '-t', koreplatform(options.target), '--noshaders',
@@ -291,7 +240,6 @@ function koreplatform(platform: string) {
 	else return platform;
 }
 
-let kore = false;
 let korehl = false;
 
 async function exportKhaProject(options: Options): Promise<string> {
@@ -361,24 +309,13 @@ async function exportKhaProject(options: Options): Promise<string> {
 			exporter = new EmptyExporter(options);
 			break;
 		default:
-			if (baseTarget.endsWith('-hl')) {
-				korehl = true;
-				options.target = koreplatform(baseTarget);
-				if (!checkKorePlatform(options.target)) {
-					log.error(`Unknown platform: ${target} (baseTarget=$${baseTarget})`);
-					return Promise.reject('');
-				}
-				exporter = new KoreHLExporter(options);
+			korehl = true;
+			options.target = koreplatform(baseTarget);
+			if (!baseTarget.endsWith('-hl') || !checkKorePlatform(options.target)) {
+				log.error(`Unknown platform: ${target} (baseTarget=$${baseTarget})`);
+				return Promise.reject('');
 			}
-			else {
-				kore = true;
-				options.target = koreplatform(baseTarget);
-				if (!checkKorePlatform(options.target)) {
-					log.error(`Unknown platform: ${target} (baseTarget=$${baseTarget})`);
-					return Promise.reject('');
-				}
-				exporter = new KoreExporter(options);
-			}
+			exporter = new KoreHLExporter(options);
 			break;
 	}
 	exporter.setSystemDirectory(target);
@@ -601,7 +538,7 @@ async function exportKhaProject(options: Options): Promise<string> {
 		callback();
 	}
 
-	return await exportProjectFiles(project.name, path.join(options.to, exporter.sysdir() + '-resources'), options, exporter, kore, korehl, project.icon,
+	return await exportProjectFiles(project.name, path.join(options.to, exporter.sysdir() + '-resources'), options, exporter, korehl, project.icon,
 		project.libraries, project.targetOptions, project.defines, project.cdefines, project.cflags, project.cppflags, project.stackSize, project.version, project.id);
 }
 
