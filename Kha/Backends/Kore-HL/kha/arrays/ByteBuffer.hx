@@ -6,16 +6,10 @@ abstract ByteBuffer(Pointer) from Pointer to Pointer {
 	}
 
 	public static function create(length: Int): ByteBuffer {
-		return new ByteBuffer(kinc_bytebuffer_alloc(length));
+		var bytes = new hl.Bytes(length);
+		bytes.fill(0, length, 0);
+		return new ByteBuffer(bytes);
 	}
 
-	public function free() {
-		kinc_bytebuffer_free(this);
-	}
-
-	@:hlNative("kha", "kinc_bytebuffer_alloc") static function kinc_bytebuffer_alloc(elements: Int): Pointer {
-		return null;
-	}
-
-	@:hlNative("kha", "kinc_bytebuffer_free") static function kinc_bytebuffer_free(bytearray: Pointer) {}
+	public function free() {}
 }

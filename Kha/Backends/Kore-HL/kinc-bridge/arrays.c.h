@@ -2,15 +2,6 @@
 
 #include <stdint.h>
 
-HL_PRIM vbyte *HL_NAME(kinc_bytebuffer_alloc)(int elements) {
-	char *data = (char *)malloc(elements * sizeof(char));
-	return (vbyte *)data;
-}
-
-HL_PRIM void HL_NAME(kinc_bytebuffer_free)(vbyte *bytearray) {
-	free(bytearray);
-}
-
 // Get
 
 HL_PRIM int HL_NAME(kinc_bytearray_getint8)(vbyte *bytearray, int byteoffset) {
@@ -220,8 +211,6 @@ HL_PRIM void HL_NAME(kinc_bytearray_setfloat64_be)(vbyte *bytearray, int byteoff
 	*((double *)&bytearray[byteoffset]) = *(double *)&be_value;
 }
 
-DEFINE_PRIM(_BYTES, kinc_bytebuffer_alloc, _I32);
-DEFINE_PRIM(_VOID, kinc_bytebuffer_free, _BYTES);
 DEFINE_PRIM(_I32, kinc_bytearray_getint8, _BYTES _I32);
 DEFINE_PRIM(_I32, kinc_bytearray_getuint8, _BYTES _I32);
 DEFINE_PRIM(_I32, kinc_bytearray_getint16, _BYTES _I32);

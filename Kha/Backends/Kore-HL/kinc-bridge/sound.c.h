@@ -151,7 +151,7 @@ HL_PRIM vbyte *HL_NAME(kinc_sound_init_wav)(vbyte *filename, vbyte *outSize, int
 
 	free(wave.data);
 
-	float *uncompressedData = (float *)malloc(wave.dataSize * 2 * sizeof(float));
+	float *uncompressedData = (float *)hl_gc_alloc_noptr(wave.dataSize * 2 * sizeof(float));
 	*((unsigned int *)outSize) = wave.dataSize * 2; // Return array size to Kha
 	for (uint32_t i = 0; i < wave.dataSize; i += 1) {
 		uncompressedData[i * 2 + 0] = (float)(left[i] / 32767.0);
@@ -171,7 +171,7 @@ HL_PRIM vbyte *HL_NAME(kinc_sound_decode_vorbis)(vbyte *data, int length, int *o
 	if (vorbis == NULL) return NULL;
 	stb_vorbis_info info = stb_vorbis_get_info(vorbis);
 	unsigned int count = stb_vorbis_stream_length_in_samples(vorbis);
-	float *samples = (float *)malloc(count * 2 * sizeof(float));
+	float *samples = (float *)hl_gc_alloc_noptr(count * 2 * sizeof(float));
 	int read = stb_vorbis_get_samples_float_interleaved(vorbis, 2, samples, count * 2);
 	stb_vorbis_close(vorbis);
 	if (info.channels == 1) {
