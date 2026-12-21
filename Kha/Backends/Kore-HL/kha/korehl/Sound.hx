@@ -35,6 +35,29 @@ class Sound extends kha.Sound {
 		}
 	}
 
+	override public function uncompress(done: Void->Void): Void {
+		if (uncompressedData == null && compressedData != null) {
+			var size = 0;
+			var channelCount = 0;
+			var rate = 0;
+			var seconds = 0.0;
+			var data = kinc_sound_decode_vorbis(compressedData.getData().bytes, compressedData.length, size, channelCount, rate, seconds);
+			if (data != null) {
+				uncompressedData = cast new kha.arrays.ByteArray(data, 0, size * 4);
+				channels = channelCount;
+				sampleRate = rate;
+				length = seconds;
+				compressedData = null;
+			}
+		}
+		done();
+	}
+
+	@:hlNative("kha", "kinc_sound_decode_vorbis") static function kinc_sound_decode_vorbis(data: hl.Bytes, length: Int, outSize: hl.Ref<Int>,
+			outChannels: hl.Ref<Int>, outSampleRate: hl.Ref<Int>, outLength: hl.Ref<Float>): Pointer {
+		return null;
+	}
+
 	@:hlNative("kha", "kinc_sound_init_wav") static function kinc_sound_init_wav(filename: hl.Bytes, outSize: Pointer, outSampleRate: hl.Ref<Int>,
 			outLength: hl.Ref<Float>): Pointer {
 		return null;

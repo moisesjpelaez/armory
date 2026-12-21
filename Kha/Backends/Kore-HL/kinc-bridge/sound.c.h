@@ -166,6 +166,24 @@ HL_PRIM vbyte *HL_NAME(kinc_sound_init_wav)(vbyte *filename, vbyte *outSize, int
 	return (vbyte *)uncompressedData;
 }
 
+HL_PRIM vbyte *HL_NAME(kinc_sound_decode_vorbis)(vbyte *data, int length, int *outSize, int *outChannels, int *outSampleRate, double *outLength) {
+	stb_vorbis *vorbis = stb_vorbis_open_memory(data, length, NULL, NULL);
+	if (vorbis == NULL) return NULL;
+	stb_vorbis_info info = stb_vorbis_get_info(vorbis);
+	unsigned int count = stb_vorbis_stream_length_in_samples(vorbis);
+	float *samples = (float *)malloc(count * 2 * sizeof(float));
+	int read = stb_vorbis_get_samples_float_interleaved(vorbis, 2, samples, count * 2);
+	stb_vorbis_close(vorbis);
+	if (info.channels == 1) {
+		for (int i = 0; i < read; ++i) samples[i * 2 + 1] = samples[i * 2];
+	}
+	*outSize = read * 2;
+	*outChannels = info.channels;
+	*outSampleRate = info.sample_rate;
+	*outLength = read / (double)info.sample_rate;
+	return (vbyte *)samples;
+}
+
 HL_PRIM vbyte *HL_NAME(kinc_sound_init_vorbis)(vbyte *data, int length) {
 	return (vbyte *)stb_vorbis_open_memory(data, length, NULL, NULL);
 }
@@ -197,6 +215,7 @@ HL_PRIM float HL_NAME(kinc_sound_vorbis_get_position)(vbyte *vorbis) {
 }
 
 DEFINE_PRIM(_BYTES, kinc_sound_init_wav, _BYTES _BYTES _REF(_I32) _REF(_F64));
+DEFINE_PRIM(_BYTES, kinc_sound_decode_vorbis, _BYTES _I32 _REF(_I32) _REF(_I32) _REF(_I32) _REF(_F64));
 DEFINE_PRIM(_BYTES, kinc_sound_init_vorbis, _BYTES _I32);
 DEFINE_PRIM(_BOOL, kinc_sound_next_vorbis_samples, _BYTES _BYTES _I32 _BOOL _BOOL);
 DEFINE_PRIM(_I32, kinc_sound_vorbis_get_length, _BYTES);
