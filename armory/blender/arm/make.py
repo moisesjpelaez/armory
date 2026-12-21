@@ -732,7 +732,7 @@ def runtime_to_target():
     wrd = bpy.data.worlds['Arm']
     if wrd.arm_runtime == 'Krom':
         return 'krom'
-    if wrd.arm_runtime == 'Hashlink':
+    if wrd.arm_runtime == 'HashLink':
         return 'windows-hl'
     return 'html5'
 
@@ -747,8 +747,8 @@ def play():
     global scripts_mtime
     wrd = bpy.data.worlds['Arm']
 
-    if wrd.arm_runtime == 'Hashlink' and arm.utils.get_os() != 'win':
-        log.error('The Hashlink runtime is only available on Windows')
+    if wrd.arm_runtime == 'HashLink' and arm.utils.get_os() != 'win':
+        log.error('The HashLink runtime is only available on Windows')
         return
 
     if not build(target=runtime_to_target(), is_play=True):
@@ -866,10 +866,10 @@ def build_success():
                     cmd.append(str(pid))
                 if wrd.arm_audio == 'Disabled':
                     cmd.append('--nosound')
-        elif wrd.arm_runtime == 'Hashlink':
+        elif wrd.arm_runtime == 'HashLink':
             path = arm.utils.get_fp_build() + '/debug/windows-hl'
             os.chdir(path)
-            cmd = [path + '/hl.exe']
+            cmd = [path + '/' + arm.utils.safesrc(wrd.arm_project_name + '-' + wrd.arm_project_version) + '.exe']
         try:
             state.proc_play = run_proc(cmd, play_done)
         except Exception:

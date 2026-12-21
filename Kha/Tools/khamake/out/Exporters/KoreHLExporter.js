@@ -76,7 +76,8 @@ class KoreHLExporter extends KhaExporter_1.KhaExporter {
             throw 'No kha.hdll for ' + this.graphicsApi() + ' in ' + runtime;
         }
         const deploy = path.join(this.options.to, this.sysdir());
-        for (const file of ['hl.exe', 'libhl.dll', 'fmt.hdll', 'ssl.hdll', 'vcruntime140.dll']) {
+        fs.copySync(path.join(runtime, 'hl.exe'), path.join(deploy, name + '.exe'), { overwrite: true });
+        for (const file of ['libhl.dll', 'fmt.hdll', 'ssl.hdll', 'vcruntime140.dll']) {
             fs.copySync(path.join(runtime, file), path.join(deploy, file), { overwrite: true });
         }
         fs.copySync(kha, path.join(deploy, 'kha.hdll'), { overwrite: true });
