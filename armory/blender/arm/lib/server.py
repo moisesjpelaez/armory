@@ -21,7 +21,7 @@ def run_tcp(port: int, do_log: bool):
 
 def run_haxe(haxe_path, port=6000):
     global haxe_server
-    if haxe_server is None:
+    if haxe_server is None or haxe_server.poll() is not None:
         haxe_server = subprocess.Popen([haxe_path, "--wait", str(port)])
         atexit.register(kill_haxe)
 

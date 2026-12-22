@@ -635,7 +635,7 @@ def compile(assets_only=False):
             cmd.append(arm.utils.build_dir() + '/debug')
             # Start compilation server (Play and browser debug builds): Haxe then
             # reuses its work between builds instead of compiling everything again
-            if arm.utils.get_compilation_server() and not assets_only:
+            if arm.utils.get_compilation_server() and not assets_only and not bpy.app.background:
                 compilation_server = True
                 arm.lib.server.run_haxe(arm.utils.get_haxe_path(), arm.utils.get_compilation_server_port())
         else:
@@ -645,9 +645,8 @@ def compile(assets_only=False):
         if not wrd.arm_verbose_output and not state.is_publish:
             cmd.append("--quiet")
 
-        #Project needs to be compiled at least once
-        #before compilation server can work
-        if not os.path.exists(get_khajs_path(kha_target_name)) and not state.is_publish:
+        # The first build needs Haxe even if only the assets are requested
+        if not compilation_server and not os.path.exists(get_khajs_path(kha_target_name)) and not state.is_publish:
             start_process_step('khamake (assets and Haxe)')
             state.proc_build = run_proc(cmd, build_done)
         else:
