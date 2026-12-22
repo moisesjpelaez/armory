@@ -362,7 +362,8 @@ async function exportKhaProject(options: Options): Promise<string> {
 
 	let assetConverter = new AssetConverter(exporter, options, project.assetMatchers);
 	lastAssetConverter = assetConverter;
-	let assets = await assetConverter.run(options.watch, temp);
+	// Shaders don't depend on the assets, so both are converted at the same time
+	let convertingAssets = assetConverter.run(options.watch, temp);
 
 	if (options.watch) {
 		assetConverter.onAssetChanged = changedAsset => {
@@ -477,6 +478,7 @@ async function exportKhaProject(options: Options): Promise<string> {
 		return fallback;
 	}
 
+	let assets = await convertingAssets;
 	const files: AssetInfo[] = [];
 	for (let asset of assets) {
 		const file: AssetInfo = {
