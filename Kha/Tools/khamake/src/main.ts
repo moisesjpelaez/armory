@@ -253,12 +253,7 @@ function checkKorePlatform(platform: string) {
 		|| platform === 'osx'
 		|| platform === 'android'
 		|| platform === 'linux'
-		|| platform === 'tvos'
-		|| platform === 'ps4'
-		|| platform === 'xboxone'
-		|| platform === 'switch'
-		|| platform === 'xboxseries'
-		|| platform === 'ps5';
+		|| platform === 'tvos';
 }
 
 function koreplatform(platform: string) {

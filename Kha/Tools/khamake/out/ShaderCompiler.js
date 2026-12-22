@@ -44,62 +44,24 @@ class ShaderCompiler {
     static findType(platform, options) {
         switch (platform) {
             case Platform_1.Platform.Android:
-                if (options.graphics === GraphicsApi_1.GraphicsApi.Vulkan || options.graphics === GraphicsApi_1.GraphicsApi.Default) {
-                    return 'spirv';
-                }
-                else if (options.graphics === GraphicsApi_1.GraphicsApi.OpenGL) {
-                    return 'essl';
-                }
-                else {
-                    throw new Error('Unsupported shader language.');
-                }
             case Platform_1.Platform.HTML5:
             case Platform_1.Platform.DebugHTML5:
-                return 'essl';
             case Platform_1.Platform.tvOS:
             case Platform_1.Platform.iOS:
-                if (options.graphics === GraphicsApi_1.GraphicsApi.Metal || options.graphics === GraphicsApi_1.GraphicsApi.Default) {
-                    return 'metal';
-                }
-                else if (options.graphics === GraphicsApi_1.GraphicsApi.OpenGL) {
-                    return 'essl';
-                }
-                else {
-                    throw new Error('Unsupported shader language.');
-                }
+                return 'essl';
             case Platform_1.Platform.Windows:
-                if (options.graphics === GraphicsApi_1.GraphicsApi.Vulkan) {
-                    return 'spirv';
-                }
-                else if (options.graphics === GraphicsApi_1.GraphicsApi.OpenGL) {
+                if (options.graphics === GraphicsApi_1.GraphicsApi.OpenGL) {
                     return 'glsl';
                 }
-                else if (options.graphics === GraphicsApi_1.GraphicsApi.Direct3D11 || options.graphics === GraphicsApi_1.GraphicsApi.Direct3D12 || options.graphics === GraphicsApi_1.GraphicsApi.Default) {
+                else if (options.graphics === GraphicsApi_1.GraphicsApi.Direct3D11 || options.graphics === GraphicsApi_1.GraphicsApi.Default) {
                     return 'd3d11';
                 }
                 else {
                     throw new Error('Unsupported shader language.');
                 }
             case Platform_1.Platform.Linux:
-                if (options.graphics === GraphicsApi_1.GraphicsApi.Vulkan || options.graphics === GraphicsApi_1.GraphicsApi.Default) {
-                    return 'spirv';
-                }
-                else if (options.graphics === GraphicsApi_1.GraphicsApi.OpenGL) {
-                    return 'glsl';
-                }
-                else {
-                    throw new Error('Unsupported shader language.');
-                }
             case Platform_1.Platform.OSX:
-                if (options.graphics === GraphicsApi_1.GraphicsApi.Metal || options.graphics === GraphicsApi_1.GraphicsApi.Default) {
-                    return 'metal';
-                }
-                else if (options.graphics === GraphicsApi_1.GraphicsApi.OpenGL) {
-                    return 'glsl';
-                }
-                else {
-                    throw new Error('Unsupported shader language.');
-                }
+                return 'glsl';
             default:
                 return platform;
         }
@@ -259,16 +221,6 @@ class ShaderCompiler {
                             resolve(null);
                         }
                         else {
-                            if (this.type === 'metal') {
-                                fs.ensureDirSync(path.join(this.builddir, 'Sources'));
-                                let funcname = fileinfo.name;
-                                funcname = funcname.replace(/-/g, '_');
-                                funcname = funcname.replace(/\./g, '_');
-                                funcname += '_main';
-                                fs.writeFileSync(to, '>' + funcname, 'utf8');
-                                to = path.join(this.builddir, 'Sources', fileinfo.name + '.' + this.type);
-                                temp = to;
-                            }
                             let parameters = [this.type === 'hlsl' ? 'd3d9' : this.type, from, temp, this.temp, this.platform];
                             if (this.options.shaderversion) {
                                 parameters.push('--version');
@@ -380,13 +332,11 @@ class ShaderCompiler {
                                     }
                                 }
                                 if (code === 0) {
-                                    if (this.type !== 'metal') {
-                                        if (compiledShader.files === null || compiledShader.files.length === 0) {
-                                            fs.renameSync(temp, to);
-                                        }
-                                        for (let file of compiledShader.files) {
-                                            fs.renameSync(path.join(this.to, file + '.temp'), path.join(this.to, file));
-                                        }
+                                    if (compiledShader.files === null || compiledShader.files.length === 0) {
+                                        fs.renameSync(temp, to);
+                                    }
+                                    for (let file of compiledShader.files) {
+                                        fs.renameSync(path.join(this.to, file + '.temp'), path.join(this.to, file));
                                     }
                                     resolve(compiledShader);
                                 }

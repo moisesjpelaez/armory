@@ -17,9 +17,7 @@ addKincDefine('G2');
 const g3 = true;
 addKincDefine('G3');
 
-let g4 = false;
-
-let g5 = false;
+addKincDefine('G4');
 
 const a1 = true;
 addKincDefine('A1');
@@ -27,18 +25,10 @@ addKincDefine('A1');
 const a2 = true;
 addKincDefine('A2');
 
-// Setting lz4x to false adds a BSD 2-Clause licensed component,
-// which is a little more restrictive than Kinc's zlib license.
-const lz4x = true;
-
 project.addFile('Sources/kinc/**');
 
 project.addFile('Shaders/**');
 
-if (lz4x) {
-	addKincDefine('LZ4X');
-	project.addExclude('Sources/kinc/io/lz4/**');
-}
 project.addIncludeDir('Sources');
 
 function addBackend(name) {
@@ -47,8 +37,6 @@ function addBackend(name) {
 	project.addFile('Backends/' + name + '/Sources/Android/**');
 	project.addIncludeDir('Backends/' + name + '/Sources');
 }
-
-let plugin = false;
 
 if (platform === Platform.Windows) {
 	addBackend('System/Windows');
@@ -69,45 +57,16 @@ if (platform === Platform.Windows) {
 	project.addLib('gdi32');
 
 	if (graphics === GraphicsApi.OpenGL) {
-		g4 = true;
 		addBackend('Graphics4/OpenGL');
 		addKincDefine('OPENGL');
 		project.addDefine('GLEW_STATIC');
 		project.addLib('opengl32');
 	}
-	else if (graphics === GraphicsApi.Direct3D11) {
-		g4 = true;
+	else if (graphics === GraphicsApi.Direct3D11 || graphics === GraphicsApi.Default) {
 		addBackend('Graphics4/Direct3D11');
 		addKincDefine('DIRECT3D');
 		addKincDefine('DIRECT3D11');
 		project.addLib('d3d11');
-	}
-	else if (graphics === GraphicsApi.Direct3D12 || graphics === GraphicsApi.Default) {
-		g4 = true;
-		g5 = true;
-		addBackend('Graphics5/Direct3D12');
-		addKincDefine('DIRECT3D');
-		addKincDefine('DIRECT3D12');
-		project.addLib('dxgi');
-		project.addLib('d3d12');
-	}
-	else if (graphics === GraphicsApi.Vulkan) {
-		g4 = true;
-		g5 = true;
-		addBackend('Graphics5/Vulkan');
-		addKincDefine('VULKAN');
-		project.addDefine('VK_USE_PLATFORM_WIN32_KHR');
-		if (!process.env.VULKAN_SDK) {
-			throw 'Could not find a Vulkan SDK';
-		}
-		project.addLibFor('x64', path.join(process.env.VULKAN_SDK, 'Lib', 'vulkan-1'));
-		let libs = fs.readdirSync(path.join(process.env.VULKAN_SDK, 'Lib'));
-		for (const lib of libs) {
-			if (lib.startsWith('VkLayer_')) {
-				project.addLibFor('x64', path.join(process.env.VULKAN_SDK, 'Lib', lib.substr(0, lib.length - 4)));
-			}
-		}
-		project.addIncludeDir(path.join(process.env.VULKAN_SDK, 'Include'));
 	}
 	else {
 		throw new Error('Graphics API ' + graphics + ' is not available for Windows.');
@@ -126,27 +85,12 @@ if (platform === Platform.Windows) {
 	if (vr !== VrApi.None) {
 		throw new Error('VR API ' + vr + ' is not available for Windows.');
 	}
-
-	if (Options.pix) {
-		addKincDefine('PIX');
-		project.addIncludeDir('Backends/Graphics5/Direct3D12/pix/Include');
-		project.addLib('Backends/Graphics5/Direct3D12/pix/bin/x64/WinPixEventRuntime');
-	}
 }
 else if (platform === Platform.OSX) {
 	addBackend('System/Apple');
 	addBackend('System/macOS');
 	addBackend('System/POSIX');
-	if (graphics === GraphicsApi.Metal || graphics === GraphicsApi.Default) {
-		g4 = true;
-		g5 = true;
-		addBackend('Graphics5/Metal');
-		addKincDefine('METAL');
-		project.addLib('Metal');
-		project.addLib('MetalKit');
-	}
-	else if (graphics === GraphicsApi.OpenGL) {
-		g4 = true;
+	if (graphics === GraphicsApi.OpenGL || graphics === GraphicsApi.Default) {
 		addBackend('Graphics4/OpenGL');
 		addKincDefine('OPENGL');
 		project.addLib('OpenGL');
@@ -171,15 +115,7 @@ else if (platform === Platform.iOS || platform === Platform.tvOS) {
 	addBackend('System/Apple');
 	addBackend('System/iOS');
 	addBackend('System/POSIX');
-	if (graphics === GraphicsApi.Metal || graphics === GraphicsApi.Default) {
-		g4 = true;
-		g5 = true;
-		addBackend('Graphics5/Metal');
-		addKincDefine('METAL');
-		project.addLib('Metal');
-	}
-	else if (graphics === GraphicsApi.OpenGL) {
-		g4 = true;
+	if (graphics === GraphicsApi.OpenGL || graphics === GraphicsApi.Default) {
 		addBackend('Graphics4/OpenGL');
 		addKincDefine('OPENGL');
 		addKincDefine('OPENGL_ES');
@@ -204,17 +140,7 @@ else if (platform === Platform.Android) {
 	addKincDefine('ANDROID');
 	addBackend('System/Android');
 	addBackend('System/POSIX');
-	if (graphics === GraphicsApi.Vulkan || graphics === GraphicsApi.Default) {
-		g4 = true;
-		g5 = true;
-		addBackend('Graphics5/Vulkan');
-		addKincDefine('VULKAN');
-		project.addDefine('VK_USE_PLATFORM_ANDROID_KHR');
-		project.addLib('vulkan');
-		addKincDefine('ANDROID_API=24');
-	}
-	else if (graphics === GraphicsApi.OpenGL) {
-		g4 = true;
+	if (graphics === GraphicsApi.OpenGL || graphics === GraphicsApi.Default) {
 		addBackend('Graphics4/OpenGL');
 		addKincDefine('OPENGL');
 		addKincDefine('OPENGL_ES');
@@ -337,15 +263,7 @@ else if (platform === Platform.Linux) {
 		}
 	}
 
-	if (graphics === GraphicsApi.Vulkan || (platform === Platform.Linux && graphics === GraphicsApi.Default)) {
-		g4 = true;
-		g5 = true;
-		addBackend('Graphics5/Vulkan');
-		project.addLib('vulkan');
-		addKincDefine('VULKAN');
-	}
-	else if (graphics === GraphicsApi.OpenGL) {
-		g4 = true;
+	if (graphics === GraphicsApi.OpenGL || graphics === GraphicsApi.Default) {
 		addBackend('Graphics4/OpenGL');
 		project.addExclude('Backends/Graphics4/OpenGL/Sources/GL/glew.c');
 		project.addLib('GL');
@@ -360,69 +278,14 @@ else if (platform === Platform.Linux) {
 	project.addDefine('_XOPEN_SOURCE=600');
 }
 else {
-	plugin = true;
-	g4 = true;
-	g5 = true;
+	throw new Error('Platform ' + platform + ' is not available.');
 }
 
-if (g4) {
-	addKincDefine('G4');
-}
-else {
-	project.addExclude('Sources/kinc/graphics4/**');
-}
-
-if (g5) {
-	addKincDefine('G5');
-	addKincDefine('G4ONG5');
-	addBackend('Graphics4/G4onG5');
-}
-else {
-	addKincDefine('G5');
-	addKincDefine('G5ONG4');
-	addBackend('Graphics5/G5onG4');
-}
+addKincDefine('G5');
+addKincDefine('G5ONG4');
+addBackend('Graphics5/G5onG4');
 
 project.setDebugDir('Deployment');
 project.kincProcessed = true;
 
-if (plugin) {
-	let backend = 'Unknown';
-	if (platform === Platform.PS4) {
-		backend = 'PlayStation4';
-	}
-	else if (platform === Platform.XboxOne) {
-		backend = 'Xbox';
-	}
-	else if (platform === Platform.Switch) {
-		backend = 'Switch';
-	}
-	else if (platform === Platform.XboxSeries) {
-		backend = 'Xbox';
-	}
-	else if (platform === Platform.PS5) {
-		backend = 'PlayStation5'
-	}
-	else if (platform === Platform.Switch2) {
-		backend = 'Switch2';
-	}
-
-	let ancestor = project;
-	while (ancestor.parent != null) {
-		ancestor = ancestor.parent;
-	}
-
-	let pluginPath = path.join(ancestor.basedir, 'Backends', backend);
-	if (!fs.existsSync(pluginPath)) {
-		pluginPath = path.join(__dirname, '..', 'Backends', backend);
-	}
-	if (!fs.existsSync(pluginPath)) {
-		log.error('Was looking for a backend in ' + pluginPath + ' but it wasn\'t there.');
-		throw 'backend not found';
-	}
-	await project.addProject(pluginPath);
-	resolve(project);
-}
-else {
-	resolve(project);
-}
+resolve(project);

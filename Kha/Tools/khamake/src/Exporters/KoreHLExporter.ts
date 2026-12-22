@@ -125,7 +125,7 @@ export class KoreHLExporter extends KhaExporter {
 			let format = await exportImage(this.options.kha, this.options.kraffiti, from, path.join(this.options.to, this.sysdir(), to), options, 'pvr', true, false, cache);
 			return this.pack({ files: [to + '.' + format], sizes: [1] });
 		}
-		else if (platform === Platform.Windows && options.quality < 1 && (this.options.graphics === GraphicsApi.OpenGL || this.options.graphics === GraphicsApi.Vulkan)) {
+		else if (platform === Platform.Windows && options.quality < 1 && this.options.graphics === GraphicsApi.OpenGL) {
 			// let format = await exportImage(this.options.kha, from, path.join(this.options.to, this.sysdir(), to), options, 'ASTC', true, false, cache);
 			let format = await exportImage(this.options.kha, this.options.kraffiti, from, path.join(this.options.to, this.sysdir(), to), options, 'DXT5', true, false, cache);
 			return this.pack({ files: [to + '.' + format], sizes: [1] });
