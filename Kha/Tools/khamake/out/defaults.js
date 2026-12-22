@@ -9,10 +9,11 @@ function graphicsApi(platform) {
         case Platform_1.Platform.HTML5:
         case Platform_1.Platform.DebugHTML5:
         case Platform_1.Platform.Linux:
+            return GraphicsApi_1.GraphicsApi.OpenGL;
         case Platform_1.Platform.tvOS:
         case Platform_1.Platform.iOS:
         case Platform_1.Platform.OSX:
-            return GraphicsApi_1.GraphicsApi.OpenGL;
+            return GraphicsApi_1.GraphicsApi.Metal;
         case Platform_1.Platform.Windows:
             return GraphicsApi_1.GraphicsApi.Direct3D11;
         default:

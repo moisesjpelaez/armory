@@ -224,7 +224,12 @@ function checkKorePlatform(platform) {
         || platform === 'osx'
         || platform === 'android'
         || platform === 'linux'
-        || platform === 'tvos';
+        || platform === 'tvos'
+        || platform === 'ps4'
+        || platform === 'xboxone'
+        || platform === 'switch'
+        || platform === 'xboxseries'
+        || platform === 'ps5';
 }
 function koreplatform(platform) {
     if (platform.endsWith('-hl'))

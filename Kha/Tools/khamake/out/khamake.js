@@ -76,7 +76,7 @@ let options = [
     {
         full: 'graphics',
         short: 'g',
-        description: 'Graphics api to use. Possible parameters are direct3d11 and opengl.',
+        description: 'Graphics api to use. Possible parameters are direct3d9, direct3d11, direct3d12, metal, vulkan and opengl.',
         value: true,
         default: GraphicsApi_1.GraphicsApi.Default
     },

@@ -2,10 +2,8 @@
 /.vscode/.BROWSE.VC.DB
 /.vscode/.BROWSE.VC.DB-shm
 /.vscode/.BROWSE.VC.DB-wal
-/node_modules/.bin
-/node_modules/@types
-/node_modules/colors
-/node_modules/minimist
-/node_modules/optimist
 /node_modules/typescript
-/node_modules/wordwrap
+/node_modules/.bin/tsserver.cmd
+/node_modules/.bin/tsc
+/node_modules/.bin/tsc.cmd
+/node_modules/.bin/tsserver
