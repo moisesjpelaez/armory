@@ -308,7 +308,12 @@ async function exportKhaProject(options) {
         callback();
     }
     function writeResourcesJson(files) {
-        fs.outputFileSync(path.join(options.to, exporter.sysdir() + '-resources', 'files.json'), JSON.stringify({ files: files }, null, '\t'));
+        const filePath = path.join(options.to, exporter.sysdir() + '-resources', 'files.json');
+        const content = JSON.stringify({ files: files }, null, '\t');
+        // Prevent rewriting an unchanged `files.json`
+        if (fs.existsSync(filePath) && fs.readFileSync(filePath, 'utf8') === content)
+            return;
+        fs.outputFileSync(filePath, content);
     }
     let assetConverter = new AssetConverter_1.AssetConverter(exporter, options, project.assetMatchers);
     lastAssetConverter = assetConverter;
