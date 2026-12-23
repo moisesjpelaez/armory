@@ -220,14 +220,14 @@ interface btBoxShape {
 	void setMargin(float margin);
 	float getMargin();
 };
-btBoxShape implements btCollisionShape;
+btBoxShape implements btConvexShape;
 
 interface btCapsuleShape {
 	void btCapsuleShape(float radius, float height);
 	void setMargin(float margin);
 	float getMargin();
 };
-btCapsuleShape implements btCollisionShape;
+btCapsuleShape implements btConvexShape;
 
 interface btCapsuleShapeX {
 	void btCapsuleShapeX(float radius, float height);
@@ -248,7 +248,7 @@ interface btCylinderShape {
 	void setMargin(float margin);
 	float getMargin();
 };
-btCylinderShape implements btCollisionShape;
+btCylinderShape implements btConvexShape;
 
 interface btCylinderShapeX {
 	void btCylinderShapeX([Ref] btVector3 halfExtents);
@@ -269,12 +269,12 @@ interface btSphereShape {
 	void setMargin(float margin);
 	float getMargin();
 };
-btSphereShape implements btCollisionShape;
+btSphereShape implements btConvexShape;
 
 interface btConeShape {
 	void btConeShape(float radius, float height);
 };
-btConeShape implements btCollisionShape;
+btConeShape implements btConvexShape;
 
 interface btConvexHullShape {
 	void btConvexHullShape();
@@ -282,7 +282,7 @@ interface btConvexHullShape {
 	void setMargin(float margin);
 	float getMargin();
 };
-btConvexHullShape implements btCollisionShape;
+btConvexHullShape implements btConvexShape;
 
 interface btConeShapeX {
 	void btConeShapeX(float radius, float height);
@@ -583,6 +583,7 @@ interface btCollisionWorld {
 	btOverlappingPairCache getPairCache();
 	[Ref] btDispatcherInfo getDispatchInfo();
 	void addCollisionObject(btCollisionObject collisionObject, optional short collisionFilterGroup, optional short collisionFilterMask);
+	void removeCollisionObject(btCollisionObject collisionObject);
 	[Const] btBroadphaseInterface getBroadphase ();
 	void convexSweepTest([Const] btConvexShape castShape, [Const, Ref] btTransform from, [Const, Ref] btTransform to, [Ref] ConvexResultCallback resultCallback, float allowedCcdPenetration);
 	void contactPairTest([Const] btCollisionObject colObjA, [Const] btCollisionObject colObjB, [Ref] ContactResultCallback resultCallback);
@@ -713,6 +714,7 @@ interface btKinematicCharacterController {
 	void btKinematicCharacterController(btPairCachingGhostObject ghostObject, btConvexShape convexShape, float stepHeight, [Const,Ref] optional btVector3 upAxis);
 
 	void setUp([Const,Ref] btVector3 axis);
+	void setUpInterpolate (boolean value);
 	void setWalkDirection ([Const,Ref] btVector3 walkDirection);
 	void setVelocityForTimeInterval ([Const,Ref] btVector3 velocity, float timeInterval);
 	//void reset ();
@@ -782,6 +784,7 @@ btPairCachingGhostObject implements btGhostObject;
 interface btGhostPairCallback {
 	void btGhostPairCallback();
 };
+btGhostPairCallback implements btOverlappingPairCallback;
 
 
 // soft bodies

@@ -2400,6 +2400,11 @@ HL_PRIM void HL_NAME(btCollisionWorld_addCollisionObject3)(_ref(btCollisionWorld
 }
 DEFINE_PRIM(_VOID, btCollisionWorld_addCollisionObject3, _IDL _IDL _NULL(_I16) _NULL(_I16));
 
+HL_PRIM void HL_NAME(btCollisionWorld_removeCollisionObject1)(_ref(btCollisionWorld)* _this, _ref(btCollisionObject)* collisionObject) {
+	_unref(_this)->removeCollisionObject(_unref(collisionObject));
+}
+DEFINE_PRIM(_VOID, btCollisionWorld_removeCollisionObject1, _IDL _IDL);
+
 HL_PRIM HL_CONST _ref(btBroadphaseInterface)* HL_NAME(btCollisionWorld_getBroadphase0)(_ref(btCollisionWorld)* _this) {
 	return alloc_ref_const((_unref(_this)->getBroadphase()),btBroadphaseInterface);
 }
@@ -3106,6 +3111,11 @@ HL_PRIM void HL_NAME(btKinematicCharacterController_setUp1)(_ref(btKinematicChar
 	_unref(_this)->setUp(*_unref(axis));
 }
 DEFINE_PRIM(_VOID, btKinematicCharacterController_setUp1, _IDL _IDL);
+
+HL_PRIM void HL_NAME(btKinematicCharacterController_setUpInterpolate1)(_ref(btKinematicCharacterController)* _this, bool value) {
+	_unref(_this)->setUpInterpolate(value);
+}
+DEFINE_PRIM(_VOID, btKinematicCharacterController_setUpInterpolate1, _IDL _BOOL);
 
 HL_PRIM void HL_NAME(btKinematicCharacterController_setWalkDirection1)(_ref(btKinematicCharacterController)* _this, _ref(btVector3)* walkDirection) {
 	_unref(_this)->setWalkDirection(*_unref(walkDirection));
@@ -4012,27 +4022,32 @@ DEFINE_PRIM(_VOID, btIntArray_delete, _IDL);
 HL_PRIM _ref(btIntArray)* HL_NAME(btIntArray_new1)(int num) {
 	return alloc_ref((new btIntArray(num)),btIntArray);
 }
-DEFINE_PRIM(_IDL, btIntArray_new1, _I16);
+DEFINE_PRIM(_IDL, btIntArray_new1, _I32);
 
 HL_PRIM int HL_NAME(btIntArray_set2)(_ref(btIntArray)* _this, int pos, int value) {
 	return _unref(_this)->set(pos, value);
 }
-DEFINE_PRIM(_I16, btIntArray_set2, _IDL _I16 _I16);
+DEFINE_PRIM(_I32, btIntArray_set2, _IDL _I32 _I32);
 
 HL_PRIM int HL_NAME(btIntArray_size0)(_ref(btIntArray)* _this) {
 	return _unref(_this)->size();
 }
-DEFINE_PRIM(_I16, btIntArray_size0, _IDL);
+DEFINE_PRIM(_I32, btIntArray_size0, _IDL);
 
 HL_PRIM int* HL_NAME(btIntArray_get_raw)(_ref(btIntArray)* _this) {
 	return _unref(_this)->raw;
 }
 DEFINE_PRIM(_BYTES, btIntArray_get_raw, _IDL);
 
+HL_PRIM int* HL_NAME(btIntArray_set_raw)(_ref(btIntArray)* _this, int* value) {
+	return _unref(_this)->raw = value;
+}
+DEFINE_PRIM(_BYTES, btIntArray_set_raw, _IDL _BYTES);
+
 HL_PRIM int HL_NAME(btIntArray_at1)(_ref(btIntArray)* _this, int pos) {
 	return _unref(_this)->at(pos);
 }
-DEFINE_PRIM(_I16, btIntArray_at1, _IDL _I16);
+DEFINE_PRIM(_I32, btIntArray_at1, _IDL _I32);
 
 //Custom Float Array
 
@@ -4045,26 +4060,31 @@ DEFINE_PRIM(_VOID, btFloatArray_delete, _IDL);
 HL_PRIM _ref(btFloatArray)* HL_NAME(btFloatArray_new1)(int num) {
 	return alloc_ref((new btFloatArray(num)),btFloatArray);
 }
-DEFINE_PRIM(_IDL, btFloatArray_new1, _I16);
+DEFINE_PRIM(_IDL, btFloatArray_new1, _I32);
 
 HL_PRIM int HL_NAME(btFloatArray_set2)(_ref(btFloatArray)* _this, int pos, float value) {
 	return _unref(_this)->set(pos, value);
 }
-DEFINE_PRIM(_I16, btFloatArray_set2, _IDL _I16 _F32);
+DEFINE_PRIM(_I32, btFloatArray_set2, _IDL _I32 _F32);
 
 HL_PRIM int HL_NAME(btFloatArray_size0)(_ref(btFloatArray)* _this) {
 	return _unref(_this)->size();
 }
-DEFINE_PRIM(_I16, btFloatArray_size0, _IDL);
+DEFINE_PRIM(_I32, btFloatArray_size0, _IDL);
 
 HL_PRIM float* HL_NAME(btFloatArray_get_raw)(_ref(btFloatArray)* _this) {
 	return _unref(_this)->raw;
 }
 DEFINE_PRIM(_BYTES, btFloatArray_get_raw, _IDL);
 
+HL_PRIM float* HL_NAME(btFloatArray_set_raw)(_ref(btFloatArray)* _this, float* value) {
+	return _unref(_this)->raw = value;
+}
+DEFINE_PRIM(_BYTES, btFloatArray_set_raw, _IDL _BYTES);
+
 HL_PRIM float HL_NAME(btFloatArray_at1)(_ref(btFloatArray)* _this, int pos) {
 	return _unref(_this)->at(pos);
 }
-DEFINE_PRIM(_F32, btFloatArray_at1, _IDL _I16);
+DEFINE_PRIM(_F32, btFloatArray_at1, _IDL _I32);
 
 }

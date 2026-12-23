@@ -153,8 +153,11 @@ class KinematicCharacterController extends Trait {
 		body.setRestitution(restitution);
 		#if js
 		character = new bullet.Bt.KinematicCharacterController(body, isConvexHull ? shapeConvexHull : shapeConvex, 0.5, 2);
-		#elseif cpp
-		character = new bullet.Bt.KinematicCharacterController.create(body, isConvexHull ? shapeConvexHull : shapeConvex, 0.5, bullet.Bt.Vector3(0.0, 0.0, 1.0));
+		#else
+		vec1.setX(0);
+		vec1.setY(0);
+		vec1.setZ(1);
+		character = new bullet.Bt.KinematicCharacterController(body, isConvexHull ? shapeConvexHull : shapeConvex, 0.5, vec1);
 		#end
 		character.setJumpSpeed(jumpSpeed);
 		character.setUseGhostSweepTest(true);
@@ -170,7 +173,7 @@ class KinematicCharacterController extends Trait {
 		#if js
 		untyped body.userIndex = id;
 		untyped bullet.Bt.Ammo.wrapPointer(untyped body.cw, bullet.Bt.Ammo.btCollisionObject).userIndex = id;
-		#elseif cpp
+		#else
 		body.setUserIndex(id);
 		#end
 
@@ -238,18 +241,9 @@ class KinematicCharacterController extends Trait {
 		character.setUpInterpolate(value);
 	}
 
-	#if js
 	public function jump(): Void{
 		character.jump();
 	}
-	#elseif cpp
-	public function jump(v: Vec4): Void{
-		vec1.setX(v.x);
-		vec1.setY(v.y);
-		vec1.setZ(v.z);
-		character.jump(vec1);
-	}
-	#end
 
 	public function removeFromWorld() {
 		if (physics != null) physics.removeKinematicCharacterController(this);
@@ -278,7 +272,7 @@ class KinematicCharacterController extends Trait {
 	public function disableGravity() {
 		#if js
 		character.setGravity(0.0);
-		#elseif cpp
+		#else
 		vec1.setX(0);
 		vec1.setY(0);
 		vec1.setZ(0);
@@ -289,7 +283,7 @@ class KinematicCharacterController extends Trait {
 	public function enableGravity() {
 		#if js
 		character.setGravity(Math.abs(physics.world.getGravity().z()) * 3.0); // 9.8 * 3.0 in cpp source code
-		#elseif cpp
+		#else
 		vec1.setX(physics.world.getGravity().x() * 3.0);
 		vec1.setY(physics.world.getGravity().y() * 3.0);
 		vec1.setZ(physics.world.getGravity().z() * 3.0);
@@ -297,18 +291,16 @@ class KinematicCharacterController extends Trait {
 		#end
 	}
 
-	#if js
 	public function setGravity(f: Float) {
+		#if js
 		character.setGravity(f);
-	}
-	#elseif cpp
-	public function setGravity(v: Vec4) {
-		vec1.setX(v.x);
-		vec1.setY(v.y);
-		vec1.setZ(v.z);
+		#else
+		vec1.setX(0);
+		vec1.setY(0);
+		vec1.setZ(-f);
 		character.setGravity(vec1);
+		#end
 	}
-	#end
 
 	public function setActivationState(newState: Int) {
 		body.setActivationState(newState);

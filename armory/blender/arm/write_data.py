@@ -286,6 +286,8 @@ let project = new Project('""" + arm.utils.safesrc(wrd.arm_project_name + '-' + 
                     ammojs_path = sdk_path + '/lib/haxebullet/ammo/ammo.js'
                     ammojs_path = ammojs_path.replace('\\', '/').replace('//', '/')
                     khafile.write(add_assets(ammojs_path, rel_path=do_relpath_sdk))
+                elif is_play and state.target.endswith('-hl'):
+                    khafile.write(add_assets(sdk_path.replace('\\', '/') + '/lib/haxebullet/hl/bullet.hdll', rel_path=do_relpath_sdk))
             elif wrd.arm_physics_engine == 'Oimo':
                 assets.add_khafile_def('arm_oimo')
                 if not os.path.exists('Libraries/oimo'):

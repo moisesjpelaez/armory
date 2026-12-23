@@ -226,7 +226,7 @@ class PhysicsWorld extends Trait {
 		}
 
 		world.addAction(controller.character);
-		world.addCollisionObjectToGroup(controller.body, controller.group, controller.mask);
+		addCharacterBody(controller);
 		charMap.set(controller.id, controller);
 	}
 
@@ -241,7 +241,15 @@ class PhysicsWorld extends Trait {
 	public function updateKinematicCharacterController(controller: KinematicCharacterController) {
 		if (world == null || controller.body == null) return;
 		world.removeCollisionObject(controller.body);
+		addCharacterBody(controller);
+	}
+
+	function addCharacterBody(controller: KinematicCharacterController) {
+		#if js
 		world.addCollisionObjectToGroup(controller.body, controller.group, controller.mask);
+		#else
+		world.addCollisionObject(controller.body, controller.group, controller.mask);
+		#end
 	}
 
 	public function findCharacter(id: Int): KinematicCharacterController {

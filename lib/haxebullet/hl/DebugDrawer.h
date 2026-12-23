@@ -9,10 +9,10 @@
 
 // TODO: The Haxe side only assumes f32 at the moment...
 #ifdef BT_USE_DOUBLE_PRECISION
-	#define _HL_FFI_TYPE_btScalar _I64
+	#define _HL_FFI_TYPE_btScalar _F64
 	static hl_type hl_type_btScalar = hlt_f64;
 #else
-	#define _HL_FFI_TYPE_btScalar _I32
+	#define _HL_FFI_TYPE_btScalar _F32
 	static hl_type hl_type_btScalar = hlt_f32;
 #endif
 
@@ -67,7 +67,7 @@ extern "C"
 	{
 		return globalDebugDrawerInstance->getDebugMode();
 	}
-	DEFINE_PRIM(_I32, debugDrawer_getDebugMode, _VOID);
+	DEFINE_PRIM(_I32, debugDrawer_getDebugMode, _NO_ARG);
 
 	HL_PRIM void HL_NAME(debugDrawer_setDrawLine)(vclosure* func)
 	{
@@ -87,7 +87,7 @@ extern "C"
 			once = false;
 		}
 	}
-	DEFINE_PRIM(_VOID, debugDrawer_setDrawLine, _FUN(_VOID, _DYN _DYN _DYN));
+	DEFINE_PRIM(_VOID, debugDrawer_setDrawLine, _FUN(_VOID, _BYTES _BYTES _BYTES));
 
 	HL_PRIM void HL_NAME(debugDrawer_setDrawContactPoint)(vclosure* func)
 	{
@@ -102,7 +102,7 @@ extern "C"
 			once = false;
 		}
 	}
-	DEFINE_PRIM(_VOID, debugDrawer_setDrawContactPoint, _FUN(_VOID, _DYN _DYN _HL_FFI_TYPE_btScalar _I32 _DYN));
+	DEFINE_PRIM(_VOID, debugDrawer_setDrawContactPoint, _FUN(_VOID, _BYTES _BYTES _HL_FFI_TYPE_btScalar _I32 _BYTES));
 
 	HL_PRIM void HL_NAME(debugDrawer_setReportErrorWarning)(vclosure* func)
 	{
@@ -117,7 +117,7 @@ extern "C"
 			once = false;
 		}
 	}
-	DEFINE_PRIM(_VOID, debugDrawer_setReportErrorWarning, _FUN(_VOID, _STRING));
+	DEFINE_PRIM(_VOID, debugDrawer_setReportErrorWarning, _FUN(_VOID, _BYTES));
 
 	HL_PRIM void HL_NAME(debugDrawer_setDraw3dText)(vclosure* func)
 	{
@@ -132,5 +132,5 @@ extern "C"
 			once = false;
 		}
 	}
-	DEFINE_PRIM(_VOID, debugDrawer_setDraw3dText, _FUN(_VOID, _DYN _STRING));
+	DEFINE_PRIM(_VOID, debugDrawer_setDraw3dText, _FUN(_VOID, _BYTES _BYTES));
 }
