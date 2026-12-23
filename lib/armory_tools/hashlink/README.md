@@ -16,3 +16,5 @@ cd bridge
 ```
 
 Move the resulting `bridge/kha.dll` to `windows_x64/direct3d11/kha.hdll`. Do the same with `-g opengl` for `windows_x64/opengl`.
+
+`bullet.hdll` and `recast.hdll` build the same way, without `-g`, from `lib/haxebullet/hl` and `lib/haxerecast/hl`.
