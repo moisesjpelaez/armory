@@ -284,6 +284,8 @@ let project = new Project('""" + arm.utils.safesrc(wrd.arm_project_name) + """')
                 recastjs_path = sdk_path + '/lib/haxerecast/recastjs/recast.js'
                 recastjs_path = recastjs_path.replace('\\', '/').replace('//', '/')
                 khafile.write(add_assets(recastjs_path, rel_path=do_relpath_sdk))
+            elif is_play and state.target == 'windows-hl':
+                khafile.write(add_assets(sdk_path.replace('\\', '/') + '/lib/haxerecast/hl/recast.hdll', rel_path=do_relpath_sdk))
 
         if is_publish:
             assets.add_khafile_def('arm_published')

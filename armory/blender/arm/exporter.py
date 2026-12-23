@@ -1040,9 +1040,6 @@ class ArmoryExporter:
                             continue
                         if child.parent is not None and child.parent.name in collection.objects:
                             continue
-                        if child.type == 'CAMERA' and not getattr(child.data, 'arm_overlay_camera', False):
-                            self.output['camera_ref'] = arm.utils.asset_name(child)
-                            self.has_spawning_camera = True
                         self.process_bobject(child)
                         self.export_object(child, out_parent)
                         child_out = self.object_to_arm_object_dict[child]
@@ -1054,6 +1051,9 @@ class ArmoryExporter:
                         base_objects.append(copy.deepcopy(child_out))
                         if len(base_objects) == 1:
                             child_out['name'] = bobject.name  # First root takes the removed empty's name
+                        if child.type == 'CAMERA' and not getattr(child.data, 'arm_overlay_camera', False):
+                            self.output['camera_ref'] = child_out['name']
+                            self.has_spawning_camera = True
                         # Compose empty transform with child transform
                         if 'transform' in child_out:
                             v = child_out['transform']['values']

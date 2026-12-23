@@ -582,6 +582,7 @@ def compile(assets_only=False):
             cmd.append(kha_target_name)
         if state.is_play and kha_target_name.endswith('-hl'):
             cmd.append('--jit')
+            cmd.append('--noproject')
         # TODO: compile options for linux-hl and osx-hl publish
         elif state.is_publish and kha_target_name == 'windows-hl' and wrd.arm_project_win_build != 'nothing':
             cmd.append('--compile')
