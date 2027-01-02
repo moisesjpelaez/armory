@@ -1,3 +1,4 @@
+import glob
 import shutil
 import os
 import stat
@@ -144,6 +145,8 @@ def invalidate_shader_cache(self, context):
         shutil.rmtree(fp + '/krom-resources', onerror=remove_readonly)
     if os.path.isdir(fp + '/debug/krom-resources'):
         shutil.rmtree(fp + '/debug/krom-resources', onerror=remove_readonly)
+    for path in glob.glob(fp + '/debug/*-hl-resources'):
+        shutil.rmtree(path, onerror=remove_readonly)
     if os.path.isdir(fp + '/windows-resources'):
         shutil.rmtree(fp + '/windows-resources', onerror=remove_readonly)
     if os.path.isdir(fp + '/linux-resources'):

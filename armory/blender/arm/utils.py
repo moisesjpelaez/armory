@@ -370,6 +370,19 @@ def krom_paths():
         krom_path = krom_location + '/Krom'
     return krom_location, krom_path
 
+def hl_paths():
+    hl_location = get_sdk_path() + '/lib/armory_tools/hashlink'
+    if get_os() == 'win':
+        hl_location += '/windows_x64'
+        hl_path = hl_location + '/hl.exe'
+    elif get_os() == 'mac':
+        hl_location += '/macos_arm64'
+        hl_path = hl_location + '/hl'
+    else:
+        hl_location += '/linux_x64'
+        hl_path = hl_location + '/hl'
+    return hl_location, hl_path
+
 def fetch_bundled_script_names():
     wrd = bpy.data.worlds['Arm']
     wrd.arm_bundled_scripts_list.clear()

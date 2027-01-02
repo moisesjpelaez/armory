@@ -22,7 +22,7 @@ class Config {
 		#if kha_krom
 		if (iron.data.Data.dataPath == '') path = Krom.getFilesLocation() + "/config.arm";
 		Krom.fileSaveBytes(path, bytes.getData());
-		#elseif kha_kore
+		#elseif sys
 		sys.io.File.saveBytes(path, bytes);
 		#end
 	}

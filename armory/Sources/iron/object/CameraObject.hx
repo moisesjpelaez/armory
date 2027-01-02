@@ -61,7 +61,7 @@ class CameraObject extends Object {
 
 	public function buildProjection(screenAspect: Null<Float> = null) {
 		if (screenAspect == null) screenAspect = iron.App.h() > 0 ? iron.App.w() / iron.App.h() : 1.0; // 0 x 0 when minimized
-		var aspect = data.raw.aspect != null ? data.raw.aspect : screenAspect;
+		var aspect: Float = data.raw.aspect != null ? (data.raw.aspect: kha.FastFloat) : screenAspect;
 		if (data.raw.ortho != null) {
 			var o = data.raw.ortho; // left, right, bottom, top
 			var centerX = (o[0] + o[1]) * 0.5;

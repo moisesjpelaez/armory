@@ -240,7 +240,7 @@ def _vswhere_get_instances(silent=False) -> Optional[list[dict[str, Any]]]:
     # vswhere.exe only exists at that location since VS2017 v15.2, for
     # earlier versions we'd need to package vswhere with Armory
     exe_path = os.path.join(os.environ["ProgramFiles(x86)"], 'Microsoft Visual Studio', 'Installer', 'vswhere.exe')
-    command = [exe_path, '-format', 'json', '-utf8']
+    command = [exe_path, '-products', '*', '-format', 'json', '-utf8']
 
     try:
         result = subprocess.check_output(command)

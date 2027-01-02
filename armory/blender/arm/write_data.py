@@ -264,6 +264,11 @@ let project = new Project('""" + arm.utils.safesrc(wrd.arm_project_name + '-' + 
         if state.target.startswith('krom'):
             assets.add_khafile_def('js-es=6')
 
+        if is_play and state.target.endswith('-hl'):
+            hl_location, _ = arm.utils.hl_paths()
+            khafile.write(add_armory_library(sdk_path + '/lib/armory_tools/', 'hashlink', rel_path=do_relpath_sdk))
+            khafile.write(add_assets(hl_location.replace('\\', '/') + '/' + arm.utils.get_gapi() + '/kha.hdll', rel_path=do_relpath_sdk))
+
         if export_physics:
             assets.add_khafile_def('arm_physics')
             if wrd.arm_physics_engine == 'Bullet':
@@ -301,6 +306,8 @@ let project = new Project('""" + arm.utils.safesrc(wrd.arm_project_name + '-' + 
                 recastjs_path = sdk_path + '/lib/haxerecast/recastjs/recast.js'
                 recastjs_path = recastjs_path.replace('\\', '/').replace('//', '/')
                 khafile.write(add_assets(recastjs_path, rel_path=do_relpath_sdk))
+            elif is_play and state.target.endswith('-hl'):
+                khafile.write(add_assets(sdk_path.replace('\\', '/') + '/lib/haxerecast/hl/recast.hdll', rel_path=do_relpath_sdk))
 
         if is_publish:
             assets.add_khafile_def('arm_published')
