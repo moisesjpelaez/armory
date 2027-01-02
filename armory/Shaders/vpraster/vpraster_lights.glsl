@@ -92,7 +92,7 @@ bvec4 arm_shadow_channel(LightData light) {
 // The shadow pass (vpraster_shadow_pass.glsl) writes it with the code below.
 uniform sampler2D u_armShadowVisibility;
 #else
-// Shadow views, ARM_SHADOW_VIEW_VEC4S vec4s each: rows U, V, depth and W of the view's
+// Shadow views, ARM_SHADOW_VIEW_VEC4S vec4s each: rows U, V and depth of the view's
 // matrix, then its tile in the atlas, then extra values (see RasterShadowViews.hx).
 // vec4s, because Direct3D pads each element of a float array to 16 bytes.
 uniform vec4 u_armShadows[ARM_MAX_SHADOW_VIEWS * ARM_SHADOW_VIEW_VEC4S];
@@ -171,22 +171,21 @@ const float ARM_MIN_NORMAL_DEPTH = 0.05;
 // the perspective code is left out. It leaves out code this frame doesn't need,
 // because unused code still slows the shader down (lighting.py lists the versions).
 // Rule: keep these three compile-time constants, so that the compiler drops the
-// perspective code. Orthographic views have a w of 1 (row W is 0, 0, 0, 1).
+// perspective code. Orthographic views have a w of 1.
 #define ARM_PERSPECTIVE_VIEWS false
 #define ARM_IS_PERSPECTIVE(view) false
 #define ARM_VIEW_W(view, p) 1.0
 #else
 #define ARM_PERSPECTIVE_VIEWS true
 #define ARM_IS_PERSPECTIVE(view) ((view).perspective)
-#define ARM_VIEW_W(view, p) (dot((view).rowW.xyz, p) + (view).rowW.w)
+#define ARM_VIEW_W(view, p) ((view).perspective ? (dot((view).rowDepth.xyz, p) + (view).rowDepth.w) * (view).depthRange + (view).nearDistance : 1.0)
 #endif
 
 // One shadow view, as RasterShadowViews.hx packs it
 struct ArmShadowView {
-	vec4 rowU;             // rows of the view's matrix: tile u, tile v, depth and w
+	vec4 rowU;             // rows of the view's matrix: tile u, tile v and depth
 	vec4 rowV;
 	vec4 rowDepth;
-	vec4 rowW;
 	vec4 tile;             // the view's tile in the atlas: xy corner, zw size
 	float uvPerMetreAtW1;  // tile uv per metre where w is 1
 	float nearDistance;    // metres; suns: 0 (their depth range starts at the nearest caster)
@@ -220,13 +219,12 @@ struct ArmReceiverPlane {
 // layout that RasterShadowViews.hx lists.
 ArmShadowView arm_get_shadow_view(int index) {
 	int o = index * ARM_SHADOW_VIEW_VEC4S;
-	vec4 extra = u_armShadows[o + 5];
+	vec4 extra = u_armShadows[o + 4];
 	ArmShadowView view;
 	view.rowU = u_armShadows[o + 0];
 	view.rowV = u_armShadows[o + 1];
 	view.rowDepth = u_armShadows[o + 2];
-	view.rowW = u_armShadows[o + 3];
-	view.tile = u_armShadows[o + 4];
+	view.tile = u_armShadows[o + 3];
 	view.uvPerMetreAtW1 = extra.x;
 	view.nearDistance = extra.y;
 	view.depthRange = extra.z;
@@ -276,9 +274,9 @@ ArmReceiverPlane arm_receiver_plane(ArmShadowView view, ArmShadowPoint proj, vec
 	plane.up = vec3(0.0);
 	plane.planeDistance = 0.0;
 	if (ARM_IS_PERSPECTIVE(view)) {
-		// The view's axis is row W. Rows U and V are axis / 2 + k * right and
-		// axis / 2 - k * up, which gives right and up.
-		plane.axis = view.rowW.xyz;
+		// The depth row is the view's axis / depth range. Rows U and V are
+		// axis / 2 + k * right and axis / 2 - k * up, which gives right and up.
+		plane.axis = view.rowDepth.xyz * view.depthRange;
 		plane.right = (view.rowU.xyz - 0.5 * plane.axis) / view.uvPerMetreAtW1;
 		plane.up = (0.5 * plane.axis - view.rowV.xyz) / view.uvPerMetreAtW1;
 		vec3 ray = plane.axis + ((proj.uvw.x - 0.5) / view.uvPerMetreAtW1) * plane.right - ((proj.uvw.y - 0.5) / view.uvPerMetreAtW1) * plane.up;

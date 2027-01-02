@@ -16,11 +16,12 @@ import iron.math.Vec4;
 
 	The shaders read the views from `data` (`arm_shadow_view()` in
 	Shaders/vpraster/vpraster_lights.glsl). Each view takes
-	RasterShadows.VIEW_VEC4S (6) vec4, the rows named below:
-	  ROW_U, ROW_V: dot one with a world position (1 in w) and divide by ROW_W's to get
-	                the tile coordinates u and v (0..1, v down)
-	  ROW_DEPTH:    the same for the linear depth (0..1 over the view's depth range)
-	  ROW_W:        the divisor w (orthographic views: 0, 0, 0, 1)
+	RasterShadows.VIEW_VEC4S (5) vec4, the rows named below:
+	  ROW_U, ROW_V: dot one with a world position (1 in w) and divide by w to get the
+	                tile coordinates u and v (0..1, v down)
+	  ROW_DEPTH:    the same for the linear depth (0..1 over the view's depth range),
+	                without dividing. In a perspective view, w is the distance along its
+	                axis: depth * depth range + near distance. In others, w is 1.
 	  ROW_TILE:     the tile in the atlas: x, y, width, height (upside down where render
 	                targets are; see placeInAtlas())
 	  ROW_EXTRA:    tile uv per metre at w = 1, near distance, depth range (metres),
@@ -32,9 +33,8 @@ class RasterShadowViews {
 	public static inline var ROW_U = 0;
 	public static inline var ROW_V = 4;
 	public static inline var ROW_DEPTH = 8;
-	public static inline var ROW_W = 12;
-	public static inline var ROW_TILE = 16;
-	public static inline var ROW_EXTRA = 20;
+	public static inline var ROW_TILE = 12;
+	public static inline var ROW_EXTRA = 16;
 	// The values of ROW_EXTRA
 	public static inline var UV_PER_METRE = ROW_EXTRA;
 	public static inline var NEAR = ROW_EXTRA + 1;
@@ -160,7 +160,6 @@ class RasterShadowViews {
 		var bx = 0.5 * fx - k * ux, by = 0.5 * fy - k * uy, bz = 0.5 * fz - k * uz;
 		setRow(o + ROW_V, bx, by, bz, -(bx * px + by * py + bz * pz));
 		setRow(o + ROW_DEPTH, fx / range, fy / range, fz / range, (-pf - LOCAL_NEAR) / range);
-		setRow(o + ROW_W, fx, fy, fz, -pf);
 		setRow(o + ROW_EXTRA, k, LOCAL_NEAR, range, 1.0);
 	}
 
@@ -198,22 +197,24 @@ class RasterShadowViews {
 	static function setClipMatrix(view: Int) {
 		var v = data;
 		var o = offset(view);
-		var u = o + ROW_U, vRow = o + ROW_V, d = o + ROW_DEPTH, w = o + ROW_W;
+		var u = o + ROW_U, vRow = o + ROW_V, d = o + ROW_DEPTH;
+		var wx = 0.0, wy = 0.0, wz = 0.0, ww = 1.0;
 		var zx, zy, zz, zw;
 		if (isPerspective(o)) {
-			var near = v[o + NEAR], far = v[o + NEAR] + v[o + DEPTH_RANGE];
-			var a = (far + near) / (far - near), b = -2 * far * near / (far - near);
-			zx = a * v[w]; zy = a * v[w + 1]; zz = a * v[w + 2]; zw = a * v[w + 3] + b;
+			var near = v[o + NEAR], range = v[o + DEPTH_RANGE], far = near + range;
+			wx = v[d] * range; wy = v[d + 1] * range; wz = v[d + 2] * range; ww = v[d + 3] * range + near;
+			var a = (far + near) / range, b = -2 * far * near / range;
+			zx = a * wx; zy = a * wy; zz = a * wz; zw = a * ww + b;
 		}
 		else {
 			zx = 2 * v[d]; zy = 2 * v[d + 1]; zz = 2 * v[d + 2]; zw = 2 * v[d + 3] - 1;
 		}
 		var m = clipMatrices[view];
-		m._00 = 2 * v[u] - v[w]; m._10 = 2 * v[u + 1] - v[w + 1]; m._20 = 2 * v[u + 2] - v[w + 2]; m._30 = 2 * v[u + 3] - v[w + 3];
-		m._01 = v[w] - 2 * v[vRow]; m._11 = v[w + 1] - 2 * v[vRow + 1];
-		m._21 = v[w + 2] - 2 * v[vRow + 2]; m._31 = v[w + 3] - 2 * v[vRow + 3];
+		m._00 = 2 * v[u] - wx; m._10 = 2 * v[u + 1] - wy; m._20 = 2 * v[u + 2] - wz; m._30 = 2 * v[u + 3] - ww;
+		m._01 = wx - 2 * v[vRow]; m._11 = wy - 2 * v[vRow + 1];
+		m._21 = wz - 2 * v[vRow + 2]; m._31 = ww - 2 * v[vRow + 3];
 		m._02 = zx; m._12 = zy; m._22 = zz; m._32 = zw;
-		m._03 = v[w]; m._13 = v[w + 1]; m._23 = v[w + 2]; m._33 = v[w + 3];
+		m._03 = wx; m._13 = wy; m._23 = wz; m._33 = ww;
 	}
 
 	/** Where view `view`'s floats start in `data`. **/

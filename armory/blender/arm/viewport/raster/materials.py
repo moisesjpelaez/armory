@@ -87,7 +87,7 @@ class SurfacePass(NamedTuple):
     """One pass of a surface class: an Iron context of the shader data, which the
     materials that draw it bind."""
     name: Callable            # () -> the context's name
-    context: Callable         # (name, surface context, vertex constants) -> its shader data context
+    context: Callable         # (name, surface context, vertex uniforms) -> its shader data context
     uses_values: bool = True  # whether it reads the material's values and textures
 
 
@@ -99,20 +99,21 @@ class SurfaceClass(NamedTuple):
     drawn: Callable     # (material) -> the passes that material draws, in drawing order
 
 
-def material_images_context(name: str, surface: dict, vertex_constants: list) -> dict:
+def material_images_context(name: str, surface: dict, vertex_uniforms: dict) -> dict:
     """Writes the surface values into the material images."""
     return dict(surface, name=name, depth_write=True, compare_mode='less',
                 color_attachments=['RGBA64'] * glsl_rewrite.GBUFFER_IMAGES)
 
 
-def opaque_coverage_context(name: str, surface: dict, vertex_constants: list) -> dict:
+def opaque_coverage_context(name: str, surface: dict, vertex_uniforms: dict) -> dict:
     """Copies the lit colour into RasterTransparency's image with full coverage
     (Eevee's Transparent pass), so the material is not lit twice."""
     files.write_generated(os.path.join(files.build_shaders(), OPAQUE_COVERAGE_SHADER + '.frag.glsl'),
                           OPAQUE_COVERAGE_SOURCE)
     return dict(surface, name=name, depth_write=False, compare_mode='less_equal',
                 color_attachments=['RGBA64'], fragment_shader=OPAQUE_COVERAGE_SHADER + '.frag',
-                texture_units=[{'name': OPAQUE_COVERAGE_SAMPLER}], constants=vertex_constants)
+                texture_units=vertex_uniforms['texture_units'] + [{'name': OPAQUE_COVERAGE_SAMPLER}],
+                constants=vertex_uniforms['constants'])
 
 
 def blend_state(surface: dict) -> dict:
@@ -127,26 +128,26 @@ def blend_state(surface: dict) -> dict:
                 alpha_blend_operation='add')
 
 
-def blend_context(name: str, surface: dict, vertex_constants: list) -> dict:
+def blend_context(name: str, surface: dict, vertex_uniforms: dict) -> dict:
     return dict(blend_state(surface), name=name)
 
 
-def blend_back_context(name: str, surface: dict, vertex_constants: list) -> dict:
+def blend_back_context(name: str, surface: dict, vertex_uniforms: dict) -> dict:
     return dict(blend_state(surface), name=name, cull_mode='counter_clockwise')
 
 
-def blend_front_context(name: str, surface: dict, vertex_constants: list) -> dict:
+def blend_front_context(name: str, surface: dict, vertex_uniforms: dict) -> dict:
     return dict(blend_state(surface), name=name, cull_mode='clockwise')
 
 
-def blend_depth_context(name: str, surface: dict, vertex_constants: list) -> dict:
+def blend_depth_context(name: str, surface: dict, vertex_uniforms: dict) -> dict:
     """The depth pre-pass of a Blended material: depth only, no colour."""
     files.write_generated(os.path.join(files.build_shaders(), DEPTH_ONLY_SHADER + '.frag.glsl'),
                           '#version 450\nvoid main() {}\n')
     return dict(surface, name=name, depth_write=True, compare_mode='less',
                 color_attachments=['RGBA64'], color_writes_red=[False], color_writes_green=[False],
                 color_writes_blue=[False], color_writes_alpha=[False],
-                fragment_shader=DEPTH_ONLY_SHADER + '.frag', texture_units=[], constants=vertex_constants)
+                fragment_shader=DEPTH_ONLY_SHADER + '.frag', **vertex_uniforms)
 
 
 GBUFFER_PASS = SurfacePass(lambda: GBUFFER_CONTEXT, material_images_context)
@@ -423,8 +424,8 @@ def write_shader(shader: Shader, prepared, aovs: list) -> tuple:
         register_shader_data(build_shaders, shader.name, shaders[shader.name][0])
         return shaders[shader.name]
 
-    surface, vertex_constants, material_samplers = surface_context(shader, prepared)
-    contexts = [surface_pass.context(surface_pass.name(), surface, vertex_constants)
+    surface, vertex_uniforms, material_samplers = surface_context(shader, prepared)
+    contexts = [surface_pass.context(surface_pass.name(), surface, vertex_uniforms)
                 for surface_pass in shader.surface_class.passes]
     samplers = Samplers(material_samplers, {})
     for i, aov in enumerate(aovs):
@@ -440,14 +441,14 @@ def write_shader(shader: Shader, prepared, aovs: list) -> tuple:
 
 def surface_context(shader: Shader, prepared) -> tuple:
     """Writes the material's pixel and vertex shaders. Returns what its class's
-    passes share: (the context they start from, the vertex shader's constants,
+    passes share: (the context they start from, the vertex shader's uniforms,
     {image node: sampler})."""
     if shader.surface_class.lit_here:
         frag = fragment(shader.base, prepared,
                         lambda src: glsl_rewrite.blended_output(src, lighting.shading_library(), lighting.defines()))
     else:
         frag = fragment(shader.base, prepared, glsl_rewrite.gbuffer_output)
-    vert, vertex_elements, vertex_constants = vertex.make(glsl.inputs(frag), shader.skin)
+    vert, vertex_elements, vertex_uniforms = vertex.make(glsl.inputs(frag), shader.skin)
     files.write_generated(os.path.join(files.build_shaders(), shader.program + '.vert.glsl'), vert)
 
     constants, texture_units, samplers = fragment_bindings(frag, prepared.values, set(prepared.textures),
@@ -460,10 +461,10 @@ def surface_context(shader: Shader, prepared) -> tuple:
         # texture_units must not be the last key: Iron's ArmPack reader peeks one
         # byte past an array's end, so an empty array at the very end of the file
         # is read as null.
-        'texture_units': texture_units,
-        'constants': vertex_constants + constants,
+        'texture_units': vertex_uniforms['texture_units'] + texture_units,
+        'constants': vertex_uniforms['constants'] + constants,
     }
-    return surface, vertex_constants, samplers
+    return surface, vertex_uniforms, samplers
 
 
 def aov_context(shader: Shader, surface: dict, index: int, aov: Aov) -> tuple:
@@ -474,14 +475,14 @@ def aov_context(shader: Shader, surface: dict, index: int, aov: Aov) -> tuple:
     where the material pass left this surface in front."""
     base, program = '%s_aov%d' % (shader.base, index), '%s_aov%d' % (shader.program, index)
     frag = fragment(base, aov.prepared, lambda src: glsl_rewrite.aov_output(src, aov.type))
-    vert, elements, vertex_constants = vertex.make(glsl.inputs(frag), shader.skin)
+    vert, elements, vertex_uniforms = vertex.make(glsl.inputs(frag), shader.skin)
     files.write_generated(os.path.join(files.build_shaders(), program + '.vert.glsl'), vert)
     constants, units, samplers = fragment_bindings(frag, aov.prepared.values, set(aov.prepared.textures))
     aov_pass = dict(surface, name=engine.aov_context(aov.name), depth_write=False,
                     compare_mode='less_equal', color_attachments=['RGBA64'],
                     vertex_elements=elements, vertex_shader=program + '.vert',
-                    fragment_shader=base + '.frag', texture_units=units,
-                    constants=vertex_constants + constants)
+                    fragment_shader=base + '.frag', texture_units=vertex_uniforms['texture_units'] + units,
+                    constants=vertex_uniforms['constants'] + constants)
     return aov_pass, samplers
 
 
@@ -492,7 +493,7 @@ def shadow_context(build_shaders: str, skin: str, cull: bool, perspective: bool)
     because a render target needs one; no colour is written. With `perspective`,
     the pass is for perspective views, whose casters write their linear depth
     themselves (vertex.make_shadow)."""
-    vert, frag, elements, constants = vertex.make_shadow(skin, perspective)
+    vert, frag, elements, uniforms = vertex.make_shadow(skin, perspective)
     # The suffix is '_perspective', not '_linear' (for linear depth): 'linear' is a
     # skin type (vertex.LINEAR), so 'vpraster_shadow_linear' would name two programs
     program = ('vpraster_shadow_' + skin if skin else 'vpraster_shadow') + ('_perspective' if perspective else '')
@@ -512,8 +513,7 @@ def shadow_context(build_shaders: str, skin: str, cull: bool, perspective: bool)
         'color_writes_alpha': [False],
         'vertex_shader': program + '.vert',
         'fragment_shader': frag_name,
-        'texture_units': [],
-        'constants': constants,
+        **uniforms,
     }
 
 

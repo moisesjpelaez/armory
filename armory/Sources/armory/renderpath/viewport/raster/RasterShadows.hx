@@ -35,7 +35,7 @@ class RasterShadows {
 	// It finds them by name in this file, so they stay here, each a `static inline var`.
 	public static inline var MAX_VIEWS = 32;
 	/** The vec4 each view takes in `views` (see RasterShadowViews for the layout). **/
-	public static inline var VIEW_VEC4S = 6;
+	public static inline var VIEW_VEC4S = 5;
 	/** The casters' pass for orthographic views. **/
 	public static inline var CONTEXT = "vpraster_shadow";
 	/**

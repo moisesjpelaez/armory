@@ -12,12 +12,10 @@ data always matches what is compiled.
 import re
 
 import arm
-import arm.viewport.raster.engine as engine
 import arm.viewport.glsl as glsl
 import arm.viewport.raster.state as state
 
 if arm.is_reload(__name__):
-    engine = arm.reload_module(engine)
     glsl = arm.reload_module(glsl)
     state = arm.reload_module(state)
 else:
@@ -56,17 +54,15 @@ CONSTANTS = {
     'prevW': ('mat4', '_vprasterPrevWorld'),  # RasterMotionHistory: last frame's, recorded once per frame
     'shadowVP': ('mat4', '_vprasterShadowVP'),
     'shadowDepth': ('vec4', '_vprasterShadowDepth'),
-    'skinMatrices': ('floats', '_vprasterSkinMatrices'),
-    'skinMatricesPrev': ('floats', '_vprasterSkinMatricesPrev'),
-    'skinBones': ('floats', '_skinBones'),
-    'skinBonesPrev': ('floats', '_vprasterSkinBonesPrev'),
 }
+# Textures of the templates -> link
+TEXTURES = {'skinPose': '_vprasterSkinPose', 'skinPosePrev': '_vprasterSkinPosePrev'}
 
 
 def make(varyings: list, skin: str = None) -> tuple:
     """The material pass's vertex shader. `varyings` is [(type, name)] from the
     pixel shader, and `skin` is None, LINEAR or DUAL.
-    Returns (source, vertex_elements, constants)."""
+    Returns (source, vertex_elements, uniforms)."""
     unknown = [name for _, name in varyings if name not in VARYINGS]
     if unknown:
         raise RuntimeError('No vertex recipe for MaterialX varyings: %s' % unknown)
@@ -74,7 +70,7 @@ def make(varyings: list, skin: str = None) -> tuple:
     flags = skin_flags(skin, previous=True)
     if 'vd_texcoord_0' in names:
         flags.add('ARM_TEXCOORD')
-    source = glsl.resolve(state.shaders('vpraster_mesh.vert.glsl'), flags, {'ARM_MAX_BONES': engine.max_bones()} if skin else None)
+    source = glsl.resolve(state.shaders('vpraster_mesh.vert.glsl'), flags)
     source = replace_marker(source, 'varyings', '\n'.join('out %s %s;' % v for v in varyings))
     source = replace_marker(source, 'writes', '\n'.join('\t%s = %s;' % (name, VARYINGS[name]) for name in names))
     return (source,) + bindings(source)
@@ -96,11 +92,11 @@ SHADOW_PERSPECTIVE_FRAG = 'vpraster_shadow_perspective.frag.glsl'
 
 def make_shadow(skin: str = None, perspective: bool = False) -> tuple:
     """Shaders of the depth-only pass into a shadow tile. Returns (vertex source,
-    pixel source, vertex_elements, constants). With `perspective`, for perspective
+    pixel source, vertex_elements, uniforms). With `perspective`, for perspective
     views, the pixel shader writes the view's linear depth
     (RasterShadows.PERSPECTIVE_CONTEXT)."""
     flags = skin_flags(skin, previous=False) | ({'ARM_SHADOW_PERSPECTIVE'} if perspective else set())
-    vert = glsl.resolve(state.shaders('vpraster_shadow.vert.glsl'), flags, {'ARM_MAX_BONES': engine.max_bones()} if skin else None)
+    vert = glsl.resolve(state.shaders('vpraster_shadow.vert.glsl'), flags)
     with open(state.shaders(SHADOW_PERSPECTIVE_FRAG if perspective else SHADOW_FRAG), encoding='utf-8') as f:
         frag = f.read()
     return (vert, frag) + bindings(vert)
@@ -116,10 +112,15 @@ def skin_flags(skin: str, previous: bool) -> set:
 
 
 def bindings(source: str) -> tuple:
-    """Vertex elements and constants of a resolved vertex shader."""
+    """Vertex elements and uniforms (its shader data's texture_units and constants) of a resolved vertex shader."""
     elements = [{'name': name, 'data': ELEMENTS[name]} for _, name in glsl.inputs(source)]
+    texture_units = []
     constants = []
     for _, name in glsl.uniforms(source):
-        data_type, link = CONSTANTS[name]
-        constants.append({'name': name, 'type': data_type, 'link': link})
-    return elements, constants
+        if name in TEXTURES:
+            texture_units.append({'name': name, 'link': TEXTURES[name], 'addressing_u': 'clamp', 'addressing_v': 'clamp',
+                                  'filter_min': 'point', 'filter_mag': 'point', 'mipmap_filter': 'none'})
+        else:
+            data_type, link = CONSTANTS[name]
+            constants.append({'name': name, 'type': data_type, 'link': link})
+    return elements, {'texture_units': texture_units, 'constants': constants}
