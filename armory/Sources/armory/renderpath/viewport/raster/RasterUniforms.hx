@@ -16,7 +16,7 @@ import iron.object.Uniforms;
 	- shadows: RasterShadows
 	- world lighting: RasterEnvironment
 	- TAA: RasterTaa
-	- motion vectors: RasterMotionHistory
+	- motion vectors and skins: RasterMotionHistory
 	- the film's colour table: RasterFilm
 	- Eevee's specular tables and the view direction: here
 
@@ -109,11 +109,6 @@ class RasterUniforms {
 			case "_vprasterLights": lights;
 			case "_vprasterShadows": RasterShadows.views;
 			case "_vprasterTaaWeights": RasterTaa.weights;
-			#if arm_skin
-			case "_vprasterSkinMatrices": { var anim = RasterMotionHistory.skin(object); anim != null ? anim.skinMatrices : null; }
-			case "_vprasterSkinMatricesPrev": RasterMotionHistory.previousSkin(RasterMotionHistory.skin(object), true);
-			case "_vprasterSkinBonesPrev": RasterMotionHistory.previousSkin(RasterMotionHistory.skin(object), false);
-			#end
 			default: null;
 		}
 	}
@@ -174,6 +169,10 @@ class RasterUniforms {
 			case "_vprasterFilmLut": RasterFilm.lut;
 			case "_vprasterDfg": dfg;
 			case "_vprasterLtc": ltc;
+			#if arm_skin
+			case "_vprasterSkinPose": RasterMotionHistory.pose(object);
+			case "_vprasterSkinPosePrev": RasterMotionHistory.previousPose(object);
+			#end
 			case "_vprasterShadowMap_depth": RasterShadows.atlas; // Iron binds the depth buffer for links ending in _depth. RasterShadows.render() remakes the atlas when its size changes.
 			default: null;
 		}

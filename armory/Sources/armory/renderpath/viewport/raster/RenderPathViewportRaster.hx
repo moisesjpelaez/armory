@@ -154,6 +154,9 @@ class RenderPathViewportRaster {
 	static function prepareFrame(scene: iron.Scene): Bool {
 		RasterLights.update();
 		if (choosePasses().lighting == null) return false;
+		#if arm_skin
+		RasterMotionHistory.updatePoses(scene);
+		#end
 		RasterShadows.render(path);
 		RasterEnvironment.update();
 		RasterUniforms.beginFrame();

@@ -211,7 +211,6 @@ class RasterShadowSuns {
 			RasterShadowViews.setRow(o + RasterShadowViews.ROW_U, r.x * s, r.y * s, r.z * s, 0.5 - centerRight * s);
 			RasterShadowViews.setRow(o + RasterShadowViews.ROW_V, -u.x * s, -u.y * s, -u.z * s, 0.5 + centerUp * s);
 			RasterShadowViews.setRow(o + RasterShadowViews.ROW_DEPTH, dx / zrange, dy / zrange, dz / zrange, -zmin / zrange);
-			RasterShadowViews.setRow(o + RasterShadowViews.ROW_W, 0, 0, 0, 1);
 			RasterShadowViews.setRow(o + RasterShadowViews.ROW_EXTRA, s, 0, zrange, 0);
 		}
 	}

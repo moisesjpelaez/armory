@@ -44,11 +44,12 @@ class RasterShadowCasters {
 		var v = RasterShadowViews.data;
 		if (RasterShadowViews.isPerspective(o)) {
 			// Perspective: in front of the view's plane through the light, and within its range
-			var w = o + RasterShadowViews.ROW_W;
-			var fx = v[w], fy = v[w + 1], fz = v[w + 2];
-			var along = fx * x + fy * y + fz * z + v[w + 3];
+			var d = o + RasterShadowViews.ROW_DEPTH;
+			var near = v[o + RasterShadowViews.NEAR], range = v[o + RasterShadowViews.DEPTH_RANGE];
+			var fx = v[d] * range, fy = v[d + 1] * range, fz = v[d + 2] * range;
+			var along = fx * x + fy * y + fz * z + v[d + 3] * range + near;
 			var r = halfExtent(mesh, fx, fy, fz) + t.radius * 0.5;
-			return along + r > 0 && along - r < v[o + RasterShadowViews.NEAR] + v[o + RasterShadowViews.DEPTH_RANGE];
+			return along + r > 0 && along - r < near + range;
 		}
 		for (k in 0...2) {
 			var i = o + (k == 0 ? RasterShadowViews.ROW_U : RasterShadowViews.ROW_V);

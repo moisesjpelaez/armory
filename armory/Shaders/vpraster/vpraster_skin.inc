@@ -3,8 +3,7 @@
 //   ARM_SKIN_LINEAR    blends the bones' matrices (Preserve Volume off, Blender's default)
 //   ARM_SKIN_DUAL      blends dual quaternions (Preserve Volume on)
 //   ARM_SKIN_PREVIOUS  also has last frame's pose, for the screen motion
-// Each vertex has 4 bones and weights from Armory's mesh data. RasterUniforms sets the
-// bones' poses. ARM_MAX_BONES is iron.object.BoneAnimation.skinMaxBones.
+// Each vertex has 4 bones and weights from Armory's mesh data.
 // arm_skin() returns the skinned position `sp` and normal `sn` (not normalized).
 
 #ifdef ARM_SKIN
@@ -16,30 +15,36 @@ ivec4 arm_bone_indices(vec4 encoded) {
 	return ivec4(encoded * 32767.0 + 0.5);
 }
 
-#ifdef ARM_SKIN_LINEAR
-// 3 rows of each bone's matrix, as vec4s: Direct3D pads each element of a float
-// array to 16 bytes
-uniform vec4 skinMatrices[ARM_MAX_BONES * 3];
+// The bones' poses, which RasterMotionHistory writes. Each bone has 5 vec4s: 3 rows of
+// its matrix, then its dual quaternion (its real part, then its dual part). They are in
+// a texture because Kore's Direct3D 11 backend limits a shader's uniforms to 4 KB, and
+// each texel is one float because that backend cannot update a texture of vec4s.
+uniform sampler2D skinPose;
 #ifdef ARM_SKIN_PREVIOUS
-uniform vec4 skinMatricesPrev[ARM_MAX_BONES * 3];
+uniform sampler2D skinPosePrev;
 #endif
 
-vec4 arm_skin_row(int i, bool previous) {
+float arm_skin_float(int i, bool previous) {
 #ifdef ARM_SKIN_PREVIOUS
-	return previous ? skinMatricesPrev[i] : skinMatrices[i];
-#else
-	return skinMatrices[i];
+	if (previous) return texelFetch(skinPosePrev, ivec2(i, 0), 0).r;
 #endif
+	return texelFetch(skinPose, ivec2(i, 0), 0).r;
 }
+
+vec4 arm_skin_vec4(int bone, int part, bool previous) {
+	int i = (bone * 5 + part) * 4;
+	return vec4(arm_skin_float(i, previous), arm_skin_float(i + 1, previous), arm_skin_float(i + 2, previous), arm_skin_float(i + 3, previous));
+}
+
+#ifdef ARM_SKIN_LINEAR
 
 void arm_skin(vec3 p, vec3 n, bool previous, out vec3 sp, out vec3 sn) {
 	sp = vec3(0.0);
 	sn = vec3(0.0);
 	for (int k = 0; k < 4; k++) {
-		int b = armBones[k] * 3;
-		vec4 r0 = arm_skin_row(b, previous);
-		vec4 r1 = arm_skin_row(b + 1, previous);
-		vec4 r2 = arm_skin_row(b + 2, previous);
+		vec4 r0 = arm_skin_vec4(armBones[k], 0, previous);
+		vec4 r1 = arm_skin_vec4(armBones[k], 1, previous);
+		vec4 r2 = arm_skin_vec4(armBones[k], 2, previous);
 		sp += weight[k] * vec3(dot(r0, vec4(p, 1.0)), dot(r1, vec4(p, 1.0)), dot(r2, vec4(p, 1.0)));
 		sn += weight[k] * vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n));
 	}
@@ -47,31 +52,17 @@ void arm_skin(vec3 p, vec3 n, bool previous, out vec3 sp, out vec3 sn) {
 #endif
 
 #ifdef ARM_SKIN_DUAL
-// Each bone's dual quaternion: its real part, then its dual part
-uniform vec4 skinBones[ARM_MAX_BONES * 2];
-#ifdef ARM_SKIN_PREVIOUS
-uniform vec4 skinBonesPrev[ARM_MAX_BONES * 2];
-#endif
-
-vec4 arm_skin_part(int i, bool previous) {
-#ifdef ARM_SKIN_PREVIOUS
-	return previous ? skinBonesPrev[i] : skinBones[i];
-#else
-	return skinBones[i];
-#endif
-}
-
 // Dual quaternion skinning (Kavan et al. 2008). Each bone's quaternion is flipped into
 // the first bone's hemisphere before blending, so the blend takes the short way round.
 void arm_skin(vec3 p, vec3 n, bool previous, out vec3 sp, out vec3 sn) {
-	vec4 first = arm_skin_part(armBones[0] * 2, previous);
+	vec4 first = arm_skin_vec4(armBones[0], 3, previous);
 	vec4 real = vec4(0.0);
 	vec4 dual = vec4(0.0);
 	for (int k = 0; k < 4; k++) {
-		vec4 r = arm_skin_part(armBones[k] * 2, previous);
+		vec4 r = arm_skin_vec4(armBones[k], 3, previous);
 		float w = dot(r, first) < 0.0 ? -weight[k] : weight[k];
 		real += w * r;
-		dual += w * arm_skin_part(armBones[k] * 2 + 1, previous);
+		dual += w * arm_skin_vec4(armBones[k], 4, previous);
 	}
 	float inv = 1.0 / length(real);
 	real *= inv;
